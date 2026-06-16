@@ -1,0 +1,53 @@
+/* ============================================================
+   SpaceBook India — Centralized Query Key Factory
+   All query keys live here so that invalidateQueries calls in
+   mutations always target exactly the right cache entries.
+
+   Usage:
+     queryKeys.spaces.search({ city: 'hyderabad' })
+     queryKeys.bookings.my()
+   ============================================================ */
+
+import type { SpaceSearchParams } from '@/types';
+
+export const queryKeys = {
+  spaces: {
+    /** Matches ALL space-related cache entries */
+    all: ['spaces'] as const,
+
+    /** Matches every search result entry regardless of params */
+    searches: () => [...queryKeys.spaces.all, 'search'] as const,
+
+    /** Unique key per filter combination */
+    search: (params: SpaceSearchParams) =>
+      [...queryKeys.spaces.searches(), params] as const,
+
+    /** Matches every detail entry */
+    details: () => [...queryKeys.spaces.all, 'detail'] as const,
+
+    /** Unique key per space id */
+    byId: (id: string) => [...queryKeys.spaces.details(), id] as const,
+
+    /** Availability slots for a space on a specific date */
+    availability: (id: string, date: string) =>
+      [...queryKeys.spaces.byId(id), 'availability', date] as const,
+
+    /** Reviews for a specific space */
+    reviews: (id: string) =>
+      [...queryKeys.spaces.byId(id), 'reviews'] as const,
+  },
+
+  bookings: {
+    /** Matches ALL booking-related cache entries */
+    all: ['bookings'] as const,
+
+    /** Guest's own bookings list */
+    my: () => [...queryKeys.bookings.all, 'my'] as const,
+
+    /** Host's incoming bookings list */
+    hostAll: () => [...queryKeys.bookings.all, 'host'] as const,
+
+    /** Single booking by id */
+    byId: (id: string) => [...queryKeys.bookings.all, 'detail', id] as const,
+  },
+} as const;

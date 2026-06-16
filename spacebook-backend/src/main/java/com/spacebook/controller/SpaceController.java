@@ -1,0 +1,128 @@
+package com.spacebook.controller;
+
+import com.spacebook.domain.City;
+import com.spacebook.domain.SpaceCategory;
+import com.spacebook.domain.User;
+import com.spacebook.dto.ApiResponse;
+import com.spacebook.dto.PaginatedResponse;
+import com.spacebook.dto.SpaceDto;
+import com.spacebook.dto.TimeSlot;
+import com.spacebook.repository.UserRepository;
+import com.spacebook.security.UserPrincipal;
+import com.spacebook.service.SpaceService;
+import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/spaces")
+public class SpaceController {
+
+    private final SpaceService spaceService;
+    private final UserRepository userRepository;
+
+    public SpaceController(SpaceService spaceService, UserRepository userRepository) {
+        this.spaceService = spaceService;
+        this.userRepository = userRepository;
+    }
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<PaginatedResponse<SpaceDto>>> searchSpaces(
+            @RequestParam(required = false) City city,
+            @RequestParam(required = false) SpaceCategory category,
+            @RequestParam(required = false) Integer minGuests,
+            @RequestParam(required = false) Integer minPrice,
+            @RequestParam(required = false) Integer maxPrice,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        PaginatedResponse<SpaceDto> response = spaceService.search(
+                city, category, minGuests, minPrice, maxPrice, sort, page, size
+        );
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<SpaceDto>> getSpaceById(@PathVariable UUID id) {
+        try {
+            SpaceDto space = spaceService.getById(id);
+            return ResponseEntity.ok(ApiResponse.ok(space));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @GetMapping("/{id}/availability")
+    public ResponseEntity<ApiResponse<List<TimeSlot>>> getSpaceAvailability(
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+    ) {
+        try {
+            List<TimeSlot> slots = spaceService.getAvailability(id, date);
+            return ResponseEntity.ok(ApiResponse.ok(slots));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", ex.getMessage()));
+        }
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<SpaceDto>> createSpace(
+            @Valid @RequestBody SpaceDto dto,
+            @AuthenticationPrincipal UserPrincipal userPrincipal
+    ) {
+        if (userPrincipal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        User host = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Host user not found"));
+
+        SpaceDto created = spaceService.createSpace(dto, host);
+        return ResponseEntity.ok(ApiResponse.ok(created));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<SpaceDto>> updateSpace(
+            @PathVariable UUID id,
+            @Valid @RequestBody SpaceDto dto,
+            @AuthenticationPrincipal UserPrincipal userPrincipal
+    ) {
+        if (userPrincipal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        User host = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Host user not found"));
+
+        try {
+            SpaceDto updated = spaceService.updateSpace(id, dto, host);
+            return ResponseEntity.ok(ApiResponse.ok(updated));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", ex.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteSpace(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal
+    ) {
+        if (userPrincipal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        User host = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Host user not found"));
+
+        try {
+            spaceService.deleteSpace(id, host);
+            return ResponseEntity.ok(ApiResponse.ok(null));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", ex.getMessage()));
+        }
+    }
+}
