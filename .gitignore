@@ -1,0 +1,48 @@
+# System Files
+.DS_Store
+Thumbs.db
+
+# IDEs and editors
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+.settings/
+.classpath
+.project
+.factorypath
+
+# Node / Next.js (spacebook-web)
+spacebook-web/node_modules/
+spacebook-web/.pnp
+spacebook-web/.pnp.*
+spacebook-web/.yarn/*
+!spacebook-web/.yarn/patches
+!spacebook-web/.yarn/plugins
+!spacebook-web/.yarn/releases
+!spacebook-web/.yarn/versions
+spacebook-web/coverage/
+spacebook-web/.next/
+spacebook-web/out/
+spacebook-web/build/
+spacebook-web/npm-debug.log*
+spacebook-web/yarn-debug.log*
+spacebook-web/yarn-error.log*
+spacebook-web/.pnpm-debug.log*
+spacebook-web/*.tsbuildinfo
+spacebook-web/next-env.d.ts
+
+# Java / Maven (spacebook-backend)
+spacebook-backend/target/
+spacebook-backend/*.class
+spacebook-backend/*.jar
+spacebook-backend/*.war
+spacebook-backend/*.ear
+spacebook-backend/db/*.db
+
+# Environment files
+.env*
+!.env.example
+spacebook-web/.env*
+!spacebook-web/.env.example
