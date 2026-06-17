@@ -285,7 +285,7 @@ public class SpaceService {
                 .coverPhotoUrl(space.getCoverPhotoUrl())
                 .photos(photos)
                 .availabilityWindows(windowDtos)
-                .amenities(space.getAmenities())
+                .amenities(space.getAmenities() != null ? new ArrayList<>(space.getAmenities()) : null)
                 .rules(space.getRules())
                 .active(space.isActive())
                 .averageRating(space.getAverageRating())
