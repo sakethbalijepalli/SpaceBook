@@ -1,10 +1,11 @@
-# System state — last updated 2026-06-15
+# System state — last updated 2026-06-16
 
 ## Built and tested
 - [x] Project scaffolding — workspace structure created
+- [x] Git Repository — Initialized root git repo, linked to `https://github.com/sakethbalijepalli/SpaceBook.git`, and pushed Initial MVP & security audit commits
 - [x] docker-compose.yml — PostgreSQL 15 + Redis 7
 - [x] ADR-0001 through ADR-0002
-- [x] Next.js 14 frontend pages & components (Space list, Space details, Guest reservation panels)
+- [x] Next.js 16 frontend pages & components (Space list, Space details, Guest reservation panels)
 - [x] Geometric Balance design system style configurations (maximum 2px corners, mono spacing for costs/statuses)
 - [x] Spring Boot backend (Flyway database schema migrations, JWT stateless token security, CORS)
 - [x] Auth Service (MSG91 WhatsApp OTP login flow & fallback dev credentials)
@@ -21,3 +22,4 @@
 - Maven: 3.9.11
 - Dev DB: H2 In-Memory DB (volatile, auto-seeds mock data on startup) or local PostgreSQL 15 at localhost:5432/spacebook_dev
 - Redis: Local redis (runs with memory cache fallback if container is stopped)
+
