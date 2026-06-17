@@ -1,0 +1,325 @@
+/* ============================================================
+   SpaceBook India — API Client
+   Typed fetch wrapper with mock data fallback.
+   Uses the standard ApiResponse<T> envelope.
+   ============================================================ */
+
+import type {
+  ApiResponse,
+  Space,
+  Booking,
+  Review,
+  TimeSlot,
+  SpaceSearchParams,
+  PaginatedResponse,
+  AuthTokens,
+} from '@/types';
+import { MOCK_SPACES, MOCK_BOOKINGS, MOCK_REVIEWS, MOCK_TIME_SLOTS } from './mock-data';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+const USE_MOCK = !process.env.NEXT_PUBLIC_API_URL;
+
+// ─── Safe ID validator ───────────────────────────────────────
+// Allowlist: only alphanumeric, hyphens, and underscores permitted
+// in path-parameter segments to prevent URL injection.
+function assertSafeId(id: string): void {
+  if (!/^[a-zA-Z0-9_-]+$/.test(id)) {
+    throw new Error(`Invalid resource ID: "${id}"`);
+  }
+}
+
+// ─── HTTP Client ────────────────────────────────────────────
+
+async function fetchApi<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<ApiResponse<T>> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('sb_access_token') : null;
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((options.headers as Record<string, string>) || {}),
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  // Wrap the full network + parse cycle so raw errors never bubble to callers.
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch (networkErr) {
+    console.error('[fetchApi] Network error:', networkErr);
+    return {
+      success: false,
+      data: null!,
+      error: {
+        code: 'NETWORK_ERROR',
+        message: 'A network error occurred. Please check your connection.',
+        field: null,
+      },
+      meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+    };
+  }
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null);
+    return {
+      success: false,
+      data: null!,
+      error: errorBody?.error || {
+        code: `HTTP_${response.status}`,
+        message: response.statusText,
+        field: null,
+      },
+      meta: {
+        requestId: errorBody?.meta?.requestId || crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+      },
+    };
+  }
+
+  try {
+    return await response.json() as ApiResponse<T>;
+  } catch (parseErr) {
+    console.error('[fetchApi] JSON parse error:', parseErr);
+    return {
+      success: false,
+      data: null!,
+      error: { code: 'PARSE_ERROR', message: 'Invalid response from server.', field: null },
+      meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+    };
+  }
+}
+
+// ─── Mock Helpers ───────────────────────────────────────────
+
+function mockResponse<T>(data: T): ApiResponse<T> {
+  return {
+    success: true,
+    data,
+    error: null,
+    meta: {
+      requestId: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+    },
+  };
+}
+
+function mockPaginated<T>(items: T[]): PaginatedResponse<T> {
+  return { items, cursor: null, hasMore: false };
+}
+
+// ─── Auth API ───────────────────────────────────────────────
+
+export const authApi = {
+  sendOtp: async (phone: string): Promise<ApiResponse<{ message: string }>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 800));
+      return mockResponse({ message: 'OTP sent successfully' });
+    }
+    return fetchApi('/api/v1/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ phone }),
+    });
+  },
+
+  verifyOtp: async (phone: string, otp: string): Promise<ApiResponse<AuthTokens>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 1000));
+      return mockResponse({
+        accessToken: 'mock_access_token_' + Date.now(),
+        refreshToken: 'mock_refresh_token_' + Date.now(),
+        expiresIn: 900,
+      });
+    }
+    return fetchApi('/api/v1/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ phone, otp }),
+    });
+  },
+
+  refresh: async (): Promise<ApiResponse<AuthTokens>> => {
+    return fetchApi('/api/v1/auth/refresh', { method: 'POST' });
+  },
+
+  logout: async (): Promise<ApiResponse<{ message: string }>> => {
+    if (USE_MOCK) {
+      return mockResponse({ message: 'Logged out' });
+    }
+    return fetchApi('/api/v1/auth/logout', { method: 'POST' });
+  },
+};
+
+// ─── Spaces API ─────────────────────────────────────────────
+
+export const spacesApi = {
+  search: async (params: SpaceSearchParams): Promise<ApiResponse<PaginatedResponse<Space>>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 400));
+      let filtered = [...MOCK_SPACES];
+      if (params.city) filtered = filtered.filter(s => s.city === params.city);
+      if (params.category) filtered = filtered.filter(s => s.category === params.category);
+      if (params.minGuests) filtered = filtered.filter(s => s.maxCapacity >= (params.minGuests || 0));
+      if (params.minPrice) filtered = filtered.filter(s => s.pricePerHour >= (params.minPrice || 0));
+      if (params.maxPrice) filtered = filtered.filter(s => s.pricePerHour <= (params.maxPrice || Infinity));
+      if (params.sort === 'price_asc') filtered.sort((a, b) => a.pricePerHour - b.pricePerHour);
+      if (params.sort === 'price_desc') filtered.sort((a, b) => b.pricePerHour - a.pricePerHour);
+      if (params.sort === 'rating') filtered.sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0));
+      return mockResponse(mockPaginated(filtered));
+    }
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) {
+        query.set(key, String(value));
+      }
+    });
+    return fetchApi(`/api/v1/spaces?${query.toString()}`);
+  },
+
+  getById: async (id: string): Promise<ApiResponse<Space>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 300));
+      const space = MOCK_SPACES.find(s => s.id === id);
+      if (!space) {
+        return {
+          success: false,
+          data: null!,
+          error: { code: 'NOT_FOUND', message: 'Space not found', field: null },
+          meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+        };
+      }
+      return mockResponse(space);
+    }
+    assertSafeId(id);
+    return fetchApi(`/api/v1/spaces/${id}`);
+  },
+
+  getAvailability: async (id: string, date: string): Promise<ApiResponse<TimeSlot[]>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 300));
+      return mockResponse(MOCK_TIME_SLOTS);
+    }
+    assertSafeId(id);
+    // Use URLSearchParams to encode the date parameter safely (prevents URL injection).
+    const qs = new URLSearchParams({ date }).toString();
+    return fetchApi(`/api/v1/spaces/${id}/availability?${qs}`);
+  },
+
+  getReviews: async (spaceId: string): Promise<ApiResponse<PaginatedResponse<Review>>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 200));
+      const reviews = MOCK_REVIEWS.filter(r => r.spaceId === spaceId);
+      return mockResponse(mockPaginated(reviews));
+    }
+    assertSafeId(spaceId);
+    return fetchApi(`/api/v1/spaces/${spaceId}/reviews`);
+  },
+};
+
+// ─── Bookings API ───────────────────────────────────────────
+
+export const bookingsApi = {
+  create: async (data: {
+    spaceId: string;
+    startTime: string;
+    endTime: string;
+    durationHours: number;
+  }): Promise<ApiResponse<{ bookingId: string; razorpayOrderId: string; amount: number; currency: string }>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 500));
+      const space = MOCK_SPACES.find(s => s.id === data.spaceId);
+      const amount = (space?.pricePerHour || 100000) * data.durationHours;
+      return mockResponse({
+        bookingId: 'b-' + Date.now(),
+        razorpayOrderId: 'order_' + Date.now(),
+        amount,
+        currency: 'INR',
+      });
+    }
+    return fetchApi('/api/v1/bookings', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getMyBookings: async (): Promise<ApiResponse<PaginatedResponse<Booking>>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 400));
+      return mockResponse(mockPaginated(MOCK_BOOKINGS));
+    }
+    return fetchApi('/api/v1/bookings/me');
+  },
+
+  getById: async (id: string): Promise<ApiResponse<Booking>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 300));
+      const booking = MOCK_BOOKINGS.find(b => b.id === id);
+      if (!booking) {
+        return {
+          success: false,
+          data: null!,
+          error: { code: 'NOT_FOUND', message: 'Booking not found', field: null },
+          meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+        };
+      }
+      return mockResponse(booking);
+    }
+    assertSafeId(id);
+    return fetchApi(`/api/v1/bookings/${id}`);
+  },
+
+  cancel: async (id: string, reason: string): Promise<ApiResponse<Booking>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 500));
+      const booking = MOCK_BOOKINGS.find(b => b.id === id);
+      if (booking) {
+        return mockResponse({ ...booking, status: 'cancelled_guest', cancellationReason: reason });
+      }
+      return {
+        success: false,
+        data: null!,
+        error: { code: 'NOT_FOUND', message: 'Booking not found', field: null },
+        meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+      };
+    }
+    assertSafeId(id);
+    return fetchApi(`/api/v1/bookings/${id}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  getHostBookings: async (): Promise<ApiResponse<PaginatedResponse<Booking>>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 400));
+      return mockResponse(mockPaginated(MOCK_BOOKINGS));
+    }
+    return fetchApi('/api/v1/bookings/host');
+  },
+
+  confirm: async (id: string, razorpayPaymentId: string): Promise<ApiResponse<Booking>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 400));
+      const booking = MOCK_BOOKINGS.find(b => b.id === id);
+      if (booking) {
+        return mockResponse({ ...booking, status: 'confirmed', razorpayPaymentId });
+      }
+      return {
+        success: false,
+        data: null!,
+        error: { code: 'NOT_FOUND', message: 'Booking not found', field: null },
+        meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+      };
+    }
+    assertSafeId(id);
+    return fetchApi(`/api/v1/bookings/${id}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify({ razorpayPaymentId }),
+    });
+  },
+};
