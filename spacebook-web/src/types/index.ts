@@ -193,7 +193,6 @@ export interface TimeSlot {
 
 export interface AuthState {
   user: User | null;
-  accessToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
 }
@@ -210,6 +209,12 @@ export interface OtpVerifyRequest {
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
+  expiresIn: number;
+}
+
+export interface AuthLoginResponse {
+  user: User;
+  isNewUser: boolean;
   expiresIn: number;
 }
 

@@ -12,6 +12,7 @@ import type {
   TimeSlot,
   SpaceSearchParams,
   PaginatedResponse,
+  AuthLoginResponse,
   AuthTokens,
 } from '@/types';
 import { MOCK_SPACES, MOCK_BOOKINGS, MOCK_REVIEWS, MOCK_TIME_SLOTS } from './mock-data';
@@ -34,16 +35,10 @@ async function fetchApi<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('sb_access_token') : null;
-
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((options.headers as Record<string, string>) || {}),
   };
-
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
 
   // Wrap the full network + parse cycle so raw errors never bubble to callers.
   let response: Response;
@@ -51,6 +46,7 @@ async function fetchApi<T>(
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
       headers,
+      credentials: 'include',
     });
   } catch (networkErr) {
     console.error('[fetchApi] Network error:', networkErr);
@@ -128,13 +124,23 @@ export const authApi = {
     });
   },
 
-  verifyOtp: async (phone: string, otp: string): Promise<ApiResponse<AuthTokens>> => {
+  verifyOtp: async (phone: string, otp: string): Promise<ApiResponse<AuthLoginResponse>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 1000));
       return mockResponse({
-        accessToken: 'mock_access_token_' + Date.now(),
-        refreshToken: 'mock_refresh_token_' + Date.now(),
-        expiresIn: 900,
+        user: {
+          id: 'mock-user-1',
+          phone,
+          fullName: 'Mock User',
+          email: null,
+          role: 'guest' as const,
+          isVerified: true,
+          avatarUrl: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+        isNewUser: false,
+        expiresIn: 86400,
       });
     }
     return fetchApi('/api/v1/auth/otp/verify', {
