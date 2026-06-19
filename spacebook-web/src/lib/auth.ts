@@ -1,8 +1,12 @@
 'use client';
 
 import { create } from 'zustand';
+import type { ConfirmationResult } from 'firebase/auth';
 import type { User, AuthState } from '@/types';
 import { authApi } from './api';
+
+// Stored outside Zustand — ConfirmationResult is not serializable
+let confirmationResult: ConfirmationResult | null = null;
 
 interface AuthStore extends AuthState {
   login: (phone: string, otp: string) => Promise<boolean>;
@@ -33,27 +37,30 @@ export const useAuthStore = create<AuthStore>((set) => ({
   sendOtp: async (phone: string) => {
     set({ isLoading: true });
     try {
-      const res = await authApi.sendOtp(phone);
+      const { RecaptchaVerifier, signInWithPhoneNumber } = await import('firebase/auth');
+      const { firebaseAuth } = await import('./firebase');
+
+      const verifier = new RecaptchaVerifier(firebaseAuth, 'recaptcha-container', { size: 'invisible' });
+      confirmationResult = await signInWithPhoneNumber(firebaseAuth, phone, verifier);
       set({ isLoading: false });
-      return res.success;
+      return true;
     } catch {
       set({ isLoading: false });
       return false;
     }
   },
 
-  login: async (phone: string, otp: string) => {
+  login: async (_phone: string, otp: string) => {
     set({ isLoading: true });
     try {
-      const res = await authApi.verifyOtp(phone, otp);
+      if (!confirmationResult) throw new Error('No OTP session — call sendOtp first');
+      const credential = await confirmationResult.confirm(otp);
+      const idToken = await credential.user.getIdToken();
+      const res = await authApi.verifyFirebaseToken(idToken);
       if (res.success) {
         const user = res.data.user;
         localStorage.setItem('sb_user', JSON.stringify(user));
-        set({
-          user,
-          isAuthenticated: true,
-          isLoading: false,
-        });
+        set({ user, isAuthenticated: true, isLoading: false });
         return true;
       }
       set({ isLoading: false });
@@ -65,6 +72,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   logout: () => {
+    confirmationResult = null;
     if (typeof window !== 'undefined') {
       localStorage.removeItem('sb_user');
     }

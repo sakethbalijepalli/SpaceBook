@@ -114,7 +114,7 @@ export default function LoginPage() {
 
                 <div className="flex items-center space-x-2 text-xs text-gray-400 justify-center">
                   <Shield className="w-3.5 h-3.5" />
-                  <span>OTP sent via WhatsApp + SMS</span>
+                  <span>OTP sent via SMS by Firebase</span>
                 </div>
               </div>
             ) : (
@@ -181,6 +181,9 @@ export default function LoginPage() {
       </main>
 
       <Footer />
+
+      {/* Invisible reCAPTCHA anchor required by Firebase phone auth SDK */}
+      <div id="recaptcha-container" />
     </>
   );
 }

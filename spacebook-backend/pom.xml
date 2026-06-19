@@ -77,10 +77,11 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Redis for OTP & caching -->
+        <!-- Firebase Admin SDK — phone token verification -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <groupId>com.google.firebase</groupId>
+            <artifactId>firebase-admin</artifactId>
+            <version>9.4.2</version>
         </dependency>
 
         <!-- Dev tools -->

@@ -113,25 +113,14 @@ function mockPaginated<T>(items: T[]): PaginatedResponse<T> {
 // ─── Auth API ───────────────────────────────────────────────
 
 export const authApi = {
-  sendOtp: async (phone: string): Promise<ApiResponse<{ message: string }>> => {
+  verifyFirebaseToken: async (firebaseIdToken: string, fullName?: string): Promise<ApiResponse<AuthLoginResponse>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 800));
-      return mockResponse({ message: 'OTP sent successfully' });
-    }
-    return fetchApi('/api/v1/auth/otp/send', {
-      method: 'POST',
-      body: JSON.stringify({ phone }),
-    });
-  },
-
-  verifyOtp: async (phone: string, otp: string): Promise<ApiResponse<AuthLoginResponse>> => {
-    if (USE_MOCK) {
-      await new Promise(r => setTimeout(r, 1000));
       return mockResponse({
         user: {
           id: 'mock-user-1',
-          phone,
-          fullName: 'Mock User',
+          phone: '+919876543210',
+          fullName: fullName || 'Mock User',
           email: null,
           role: 'guest' as const,
           isVerified: true,
@@ -143,9 +132,9 @@ export const authApi = {
         expiresIn: 86400,
       });
     }
-    return fetchApi('/api/v1/auth/otp/verify', {
+    return fetchApi('/api/v1/auth/firebase/verify', {
       method: 'POST',
-      body: JSON.stringify({ phone, otp }),
+      body: JSON.stringify({ firebaseIdToken, fullName }),
     });
   },
 

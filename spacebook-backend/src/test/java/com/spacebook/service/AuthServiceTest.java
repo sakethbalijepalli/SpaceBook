@@ -1,9 +1,12 @@
 package com.spacebook.service;
 
+import com.google.firebase.auth.FirebaseAuthException;
+import com.google.firebase.auth.FirebaseToken;
 import com.spacebook.domain.User;
 import com.spacebook.domain.UserRole;
 import com.spacebook.dto.AuthResponse;
 import com.spacebook.repository.UserRepository;
+import com.spacebook.security.FirebaseAuthWrapper;
 import com.spacebook.security.JwtTokenProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +15,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,7 +30,7 @@ class AuthServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private OtpService otpService;
+    private FirebaseAuthWrapper firebaseAuthWrapper;
 
     @Mock
     private JwtTokenProvider jwtTokenProvider;
@@ -34,82 +38,85 @@ class AuthServiceTest {
     @InjectMocks
     private AuthService authService;
 
-    private String testPhone;
-    private String testOtp;
-    private String testName;
+    private static final String TEST_PHONE = "+919876543210";
+    private static final String TEST_NAME  = "Saketh Balijepalli";
+    private static final String VALID_ID_TOKEN = "valid.firebase.id.token";
+
     private User existingUser;
 
     @BeforeEach
     void setUp() {
-        testPhone = "+919876543210";
-        testOtp = "123456";
-        testName = "Saketh Balijepalli";
-
         existingUser = User.builder()
                 .id(UUID.randomUUID())
-                .phone(testPhone)
-                .fullName(testName)
+                .phone(TEST_PHONE)
+                .fullName(TEST_NAME)
                 .role(UserRole.GUEST)
                 .verified(true)
                 .build();
     }
 
     @Test
-    void sendOtp_shouldCallOtpService() {
-        authService.sendOtp(testPhone);
-        verify(otpService, times(1)).sendOtp(testPhone);
-    }
-
-    @Test
-    void verifyOtp_invalidOtp_shouldThrowException() {
-        when(otpService.verifyOtp(testPhone, "000000")).thenReturn(false);
+    void verifyFirebaseToken_invalidToken_shouldThrowException() throws FirebaseAuthException {
+        when(firebaseAuthWrapper.verifyIdToken(VALID_ID_TOKEN))
+                .thenThrow(mock(FirebaseAuthException.class));
 
         assertThrows(IllegalArgumentException.class, () ->
-                authService.verifyOtp(testPhone, "000000", null)
+                authService.verifyFirebaseToken(VALID_ID_TOKEN, null)
         );
-
         verify(userRepository, never()).findByPhone(any());
     }
 
     @Test
-    void verifyOtp_existingUser_shouldLoginSuccessfully() {
-        when(otpService.verifyOtp(testPhone, testOtp)).thenReturn(true);
-        when(userRepository.findByPhone(testPhone)).thenReturn(Optional.of(existingUser));
-        when(jwtTokenProvider.generateToken(testPhone, existingUser.getId(), "GUEST")).thenReturn("mock_token");
+    void verifyFirebaseToken_tokenWithoutPhone_shouldThrowException() throws FirebaseAuthException {
+        FirebaseToken tokenWithoutPhone = mock(FirebaseToken.class);
+        when(tokenWithoutPhone.getClaims()).thenReturn(Map.of());
+        when(firebaseAuthWrapper.verifyIdToken(VALID_ID_TOKEN)).thenReturn(tokenWithoutPhone);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                authService.verifyFirebaseToken(VALID_ID_TOKEN, null)
+        );
+        verify(userRepository, never()).findByPhone(any());
+    }
+
+    @Test
+    void verifyFirebaseToken_existingUser_shouldLoginSuccessfully() throws FirebaseAuthException {
+        FirebaseToken token = mock(FirebaseToken.class);
+        when(token.getClaims()).thenReturn(Map.of("phone_number", TEST_PHONE));
+        when(firebaseAuthWrapper.verifyIdToken(VALID_ID_TOKEN)).thenReturn(token);
+        when(userRepository.findByPhone(TEST_PHONE)).thenReturn(Optional.of(existingUser));
+        when(jwtTokenProvider.generateToken(TEST_PHONE, existingUser.getId(), "GUEST")).thenReturn("mock_token");
         when(jwtTokenProvider.getExpirationMs()).thenReturn(86400000L);
 
-        AuthResponse response = authService.verifyOtp(testPhone, testOtp, null);
+        AuthResponse response = authService.verifyFirebaseToken(VALID_ID_TOKEN, null);
 
         assertNotNull(response);
         assertEquals("mock_token", response.getAccessToken());
         assertFalse(response.isNewUser());
-        assertEquals(testName, response.getUser().getFullName());
-
+        assertEquals(TEST_NAME, response.getUser().getFullName());
         verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
-    void verifyOtp_newUser_shouldRegisterAndLogin() {
-        when(otpService.verifyOtp(testPhone, testOtp)).thenReturn(true);
-        when(userRepository.findByPhone(testPhone)).thenReturn(Optional.empty());
-
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
-            User u = invocation.getArgument(0);
+    void verifyFirebaseToken_newUser_shouldRegisterAndLogin() throws FirebaseAuthException {
+        FirebaseToken token = mock(FirebaseToken.class);
+        when(token.getClaims()).thenReturn(Map.of("phone_number", TEST_PHONE));
+        when(firebaseAuthWrapper.verifyIdToken(VALID_ID_TOKEN)).thenReturn(token);
+        when(userRepository.findByPhone(TEST_PHONE)).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
             u.setId(UUID.randomUUID());
             return u;
         });
-
-        when(jwtTokenProvider.generateToken(eq(testPhone), any(UUID.class), eq("GUEST"))).thenReturn("mock_new_token");
+        when(jwtTokenProvider.generateToken(eq(TEST_PHONE), any(UUID.class), eq("GUEST"))).thenReturn("mock_new_token");
         when(jwtTokenProvider.getExpirationMs()).thenReturn(86400000L);
 
-        AuthResponse response = authService.verifyOtp(testPhone, testOtp, testName);
+        AuthResponse response = authService.verifyFirebaseToken(VALID_ID_TOKEN, TEST_NAME);
 
         assertNotNull(response);
         assertEquals("mock_new_token", response.getAccessToken());
         assertTrue(response.isNewUser());
-        assertEquals(testName, response.getUser().getFullName());
+        assertEquals(TEST_NAME, response.getUser().getFullName());
         assertEquals(UserRole.GUEST, response.getUser().getRole());
-
         verify(userRepository, times(1)).save(any(User.class));
     }
 }

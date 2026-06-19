@@ -2,8 +2,7 @@ package com.spacebook.controller;
 
 import com.spacebook.dto.ApiResponse;
 import com.spacebook.dto.AuthResponse;
-import com.spacebook.dto.SendOtpRequest;
-import com.spacebook.dto.VerifyOtpRequest;
+import com.spacebook.dto.VerifyFirebaseTokenRequest;
 import com.spacebook.security.JwtTokenProvider;
 import com.spacebook.service.AuthService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,21 +26,14 @@ public class AuthController {
         this.jwtTokenProvider = jwtTokenProvider;
     }
 
-    @PostMapping("/otp/send")
-    public ResponseEntity<ApiResponse<Map<String, String>>> sendOtp(@Valid @RequestBody SendOtpRequest request) {
-        authService.sendOtp(request.getPhone());
-        return ResponseEntity.ok(ApiResponse.ok(Map.of("message", "OTP sent successfully")));
-    }
-
-    @PostMapping("/otp/verify")
-    public ResponseEntity<ApiResponse<AuthResponse>> verifyOtp(
-            @Valid @RequestBody VerifyOtpRequest request,
+    @PostMapping("/firebase/verify")
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyFirebaseToken(
+            @Valid @RequestBody VerifyFirebaseTokenRequest request,
             HttpServletResponse response) {
         try {
-            AuthResponse authResponse = authService.verifyOtp(
-                    request.getPhone(),
-                    request.getOtp(),
-                    request.getFullName()
+            AuthResponse authResponse = authService.verifyFirebaseToken(
+                    request.firebaseIdToken(),
+                    request.fullName()
             );
 
             ResponseCookie cookie = ResponseCookie.from("sb_access_token", authResponse.getAccessToken())
@@ -59,7 +51,7 @@ public class AuthController {
 
             return ResponseEntity.ok(ApiResponse.ok(authResponse));
         } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(ApiResponse.error("INVALID_OTP", ex.getMessage()));
+            return ResponseEntity.badRequest().body(ApiResponse.error("INVALID_TOKEN", ex.getMessage()));
         }
     }
 

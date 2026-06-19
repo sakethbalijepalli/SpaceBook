@@ -1,10 +1,13 @@
 package com.spacebook.service;
 
+import com.google.firebase.auth.FirebaseAuthException;
+import com.google.firebase.auth.FirebaseToken;
 import com.spacebook.domain.User;
 import com.spacebook.domain.UserRole;
 import com.spacebook.dto.AuthResponse;
 import com.spacebook.dto.UserDto;
 import com.spacebook.repository.UserRepository;
+import com.spacebook.security.FirebaseAuthWrapper;
 import com.spacebook.security.JwtTokenProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,24 +19,27 @@ import java.util.UUID;
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final OtpService otpService;
+    private final FirebaseAuthWrapper firebaseAuthWrapper;
     private final JwtTokenProvider jwtTokenProvider;
 
-    public AuthService(UserRepository userRepository, OtpService otpService, JwtTokenProvider jwtTokenProvider) {
+    public AuthService(UserRepository userRepository, FirebaseAuthWrapper firebaseAuthWrapper, JwtTokenProvider jwtTokenProvider) {
         this.userRepository = userRepository;
-        this.otpService = otpService;
+        this.firebaseAuthWrapper = firebaseAuthWrapper;
         this.jwtTokenProvider = jwtTokenProvider;
     }
 
-    public void sendOtp(String phone) {
-        otpService.sendOtp(phone);
-    }
-
     @Transactional
-    public AuthResponse verifyOtp(String phone, String code, String fullName) {
-        boolean isValid = otpService.verifyOtp(phone, code);
-        if (!isValid) {
-            throw new IllegalArgumentException("Invalid or expired OTP");
+    public AuthResponse verifyFirebaseToken(String firebaseIdToken, String fullName) {
+        FirebaseToken decoded;
+        try {
+            decoded = firebaseAuthWrapper.verifyIdToken(firebaseIdToken);
+        } catch (FirebaseAuthException ex) {
+            throw new IllegalArgumentException("Invalid or expired Firebase token");
+        }
+
+        String phone = (String) decoded.getClaims().get("phone_number");
+        if (phone == null || phone.isBlank()) {
+            throw new IllegalArgumentException("Firebase token does not contain a phone number");
         }
 
         Optional<User> existingUser = userRepository.findByPhone(phone);
@@ -41,12 +47,11 @@ public class AuthService {
         User user;
 
         if (isNewUser) {
-            // Default name if not provided
             String resolvedName = (fullName != null && !fullName.trim().isEmpty()) ? fullName : "Guest User";
             user = new User();
             user.setPhone(phone);
             user.setFullName(resolvedName);
-            user.setRole(UserRole.GUEST); // Default is GUEST
+            user.setRole(UserRole.GUEST);
             user.setVerified(true);
             user = userRepository.save(user);
         } else {
@@ -72,7 +77,7 @@ public class AuthService {
         return AuthResponse.builder()
                 .accessToken(token)
                 .token(token)
-                .refreshToken("mock_refresh_token_" + UUID.randomUUID())
+                .refreshToken(null)
                 .expiresIn(jwtTokenProvider.getExpirationMs() / 1000)
                 .user(userDto)
                 .isNewUser(isNewUser)
