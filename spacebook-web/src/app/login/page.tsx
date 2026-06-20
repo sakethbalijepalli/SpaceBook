@@ -28,11 +28,16 @@ export default function LoginPage() {
       return;
     }
     const normalized = normalizePhone(phone);
-    const success = await sendOtp(normalized);
-    if (success) {
+    const result = await sendOtp(normalized);
+    if (result.ok) {
       setStep('otp');
     } else {
-      setError('Failed to send OTP. Please try again.');
+      const messages: Record<string, string> = {
+        'auth/too-many-requests':    'Too many attempts. Please try again later.',
+        'auth/invalid-phone-number': 'Invalid phone number format.',
+        'auth/captcha-check-failed': 'reCAPTCHA check failed. Please retry.',
+      };
+      setError(messages[result.errorCode ?? ''] ?? 'Failed to send OTP. Please try again.');
     }
   };
 
@@ -42,12 +47,16 @@ export default function LoginPage() {
       setError('Please enter the 6-digit OTP');
       return;
     }
-    const normalized = normalizePhone(phone);
-    const success = await login(normalized, otp);
-    if (success) {
+    const result = await login(otp);
+    if (result.ok) {
       router.push('/');
     } else {
-      setError('Invalid OTP. Please try again.');
+      const messages: Record<string, string> = {
+        'auth/invalid-verification-code': 'Incorrect OTP. Please check and retry.',
+        'auth/code-expired':              'OTP has expired. Please request a new one.',
+        'auth/session-expired':           'Session expired. Please request a new OTP.',
+      };
+      setError(messages[result.errorCode ?? ''] ?? 'Invalid OTP. Please try again.');
     }
   };
 

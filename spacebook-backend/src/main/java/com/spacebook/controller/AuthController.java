@@ -7,6 +7,7 @@ import com.spacebook.security.JwtTokenProvider;
 import com.spacebook.service.AuthService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -20,10 +21,13 @@ public class AuthController {
 
     private final AuthService authService;
     private final JwtTokenProvider jwtTokenProvider;
+    private final boolean cookieSecure;
 
-    public AuthController(AuthService authService, JwtTokenProvider jwtTokenProvider) {
+    public AuthController(AuthService authService, JwtTokenProvider jwtTokenProvider,
+            @Value("${spacebook.cookie.secure:false}") boolean cookieSecure) {
         this.authService = authService;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.cookieSecure = cookieSecure;
     }
 
     @PostMapping("/firebase/verify")
@@ -38,7 +42,7 @@ public class AuthController {
 
             ResponseCookie cookie = ResponseCookie.from("sb_access_token", authResponse.getAccessToken())
                     .httpOnly(true)
-                    .secure(true)
+                    .secure(cookieSecure)
                     .sameSite("Strict")
                     .path("/")
                     .maxAge(jwtTokenProvider.getExpirationMs() / 1000)
@@ -46,7 +50,6 @@ public class AuthController {
             response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
             authResponse.setAccessToken(null);
-            authResponse.setToken(null);
             authResponse.setRefreshToken(null);
 
             return ResponseEntity.ok(ApiResponse.ok(authResponse));
@@ -59,7 +62,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Map<String, String>>> logout(HttpServletResponse response) {
         ResponseCookie cookie = ResponseCookie.from("sb_access_token", "")
                 .httpOnly(true)
-                .secure(true)
+                .secure(cookieSecure)
                 .sameSite("Strict")
                 .path("/")
                 .maxAge(0)

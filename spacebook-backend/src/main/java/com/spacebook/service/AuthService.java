@@ -76,7 +76,6 @@ public class AuthService {
 
         return AuthResponse.builder()
                 .accessToken(token)
-                .token(token)
                 .refreshToken(null)
                 .expiresIn(jwtTokenProvider.getExpirationMs() / 1000)
                 .user(userDto)
