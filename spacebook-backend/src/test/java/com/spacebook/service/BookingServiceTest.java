@@ -34,6 +34,9 @@ class BookingServiceTest {
     @Mock
     private SpaceService spaceService;
 
+    @Mock
+    private NotificationService notificationService;
+
     private BookingService bookingService;
 
     private User guest;
@@ -44,7 +47,7 @@ class BookingServiceTest {
 
     @BeforeEach
     void setUp() {
-        bookingService = new BookingService(bookingRepository, spaceRepository, spaceService, 10);
+        bookingService = new BookingService(bookingRepository, spaceRepository, spaceService, notificationService, 10);
 
         guest = User.builder()
                 .id(UUID.randomUUID())

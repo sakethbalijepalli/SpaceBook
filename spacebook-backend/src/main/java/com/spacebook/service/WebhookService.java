@@ -3,6 +3,7 @@ package com.spacebook.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.spacebook.domain.Booking;
 import com.spacebook.domain.BookingStatus;
+import com.spacebook.dto.BookingNotificationContext;
 import com.spacebook.dto.RazorpayWebhookPayload;
 import com.spacebook.repository.BookingRepository;
 import org.slf4j.Logger;
@@ -28,14 +29,17 @@ public class WebhookService {
 
     private final BookingRepository bookingRepository;
     private final ObjectMapper objectMapper;
+    private final NotificationService notificationService;
     private final String webhookSecret;
 
     public WebhookService(
             BookingRepository bookingRepository,
             ObjectMapper objectMapper,
+            NotificationService notificationService,
             @Value("${spacebook.razorpay.webhook-secret:}") String webhookSecret) {
         this.bookingRepository = bookingRepository;
         this.objectMapper = objectMapper;
+        this.notificationService = notificationService;
         this.webhookSecret = webhookSecret;
     }
 
@@ -105,5 +109,23 @@ public class WebhookService {
         booking.setRazorpayPaymentId(paymentId);
         bookingRepository.save(booking);
         log.info("Booking {} confirmed via Razorpay payment {}", booking.getId(), paymentId);
+
+        // Build context while JPA session is still open (lazy associations are safe to access here)
+        BookingNotificationContext ctx = new BookingNotificationContext(
+                booking.getId().toString(),
+                booking.getSpace().getTitle(),
+                booking.getGuest().getFullName(),
+                booking.getGuest().getPhone(),
+                booking.getGuest().getEmail(),
+                booking.getSpace().getHost().getFullName(),
+                booking.getSpace().getHost().getPhone(),
+                booking.getSpace().getHost().getEmail(),
+                booking.getBookingDate(),
+                booking.getStartTime(),
+                booking.getEndTime(),
+                booking.getTotalAmount(),
+                BookingStatus.CONFIRMED
+        );
+        notificationService.notifyBookingConfirmed(ctx);
     }
 }

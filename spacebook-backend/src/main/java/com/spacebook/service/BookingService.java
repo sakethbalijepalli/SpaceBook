@@ -25,16 +25,19 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final SpaceRepository spaceRepository;
     private final SpaceService spaceService;
+    private final NotificationService notificationService;
     private final int platformFeePercent;
 
     public BookingService(
             BookingRepository bookingRepository,
             SpaceRepository spaceRepository,
             SpaceService spaceService,
+            NotificationService notificationService,
             @Value("${spacebook.platform.fee-percent:10}") int platformFeePercent) {
         this.bookingRepository = bookingRepository;
         this.spaceRepository = spaceRepository;
         this.spaceService = spaceService;
+        this.notificationService = notificationService;
         this.platformFeePercent = platformFeePercent;
     }
 
@@ -135,14 +138,28 @@ public class BookingService {
             throw new IllegalStateException("Booking cannot be cancelled in status: " + booking.getStatus());
         }
 
-        if (isGuest) {
-            booking.setStatus(BookingStatus.CANCELLED_GUEST);
-        } else {
-            booking.setStatus(BookingStatus.CANCELLED_HOST);
-        }
-
+        BookingStatus cancelStatus = isGuest ? BookingStatus.CANCELLED_GUEST : BookingStatus.CANCELLED_HOST;
+        booking.setStatus(cancelStatus);
         booking.setCancellationReason(reason);
         Booking saved = bookingRepository.save(booking);
+
+        // Build context while session is open, then dispatch async notification
+        BookingNotificationContext ctx = new BookingNotificationContext(
+                saved.getId().toString(),
+                saved.getSpace().getTitle(),
+                saved.getGuest().getFullName(),
+                saved.getGuest().getPhone(),
+                saved.getGuest().getEmail(),
+                saved.getSpace().getHost().getFullName(),
+                saved.getSpace().getHost().getPhone(),
+                saved.getSpace().getHost().getEmail(),
+                saved.getBookingDate(),
+                saved.getStartTime(),
+                saved.getEndTime(),
+                saved.getTotalAmount(),
+                cancelStatus
+        );
+        notificationService.notifyBookingCancelled(ctx);
 
         return convertToDto(saved);
     }
