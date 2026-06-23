@@ -3,11 +3,16 @@
 import { create } from 'zustand';
 import type { ConfirmationResult, RecaptchaVerifier as RecaptchaVerifierType } from 'firebase/auth';
 import type { User, AuthState } from '@/types';
-import { authApi } from './api';
+import { authApi, USE_MOCK } from './api';
 
 // Stored outside Zustand — these are non-serializable Firebase objects
 let confirmationResult: ConfirmationResult | null = null;
 let recaptchaVerifier: RecaptchaVerifierType | null = null;
+
+// Local marker for when the HttpOnly session cookie is expected to expire. The
+// cookie itself is not readable from JS, so we track its lifetime to avoid
+// presenting a "logged in" UI after the cookie has already lapsed server-side.
+const SESSION_EXPIRY_KEY = 'sb_session_expiry';
 
 export interface OtpResult {
   ok: boolean;
@@ -30,18 +35,37 @@ export const useAuthStore = create<AuthStore>((set) => ({
   hydrate: () => {
     if (typeof window === 'undefined') return;
     const userJson = localStorage.getItem('sb_user');
-    if (userJson) {
-      try {
-        const user = JSON.parse(userJson) as User;
-        set({ user, isAuthenticated: true });
-      } catch {
-        localStorage.removeItem('sb_user');
-      }
+    if (!userJson) return;
+
+    // The session cookie is HttpOnly (unreadable here); if its tracked lifetime has
+    // elapsed, treat the session as gone rather than show a stale authenticated UI.
+    const expiry = Number(localStorage.getItem(SESSION_EXPIRY_KEY) ?? 0);
+    if (!expiry || Date.now() >= expiry) {
+      localStorage.removeItem('sb_user');
+      localStorage.removeItem(SESSION_EXPIRY_KEY);
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userJson) as User;
+      set({ user, isAuthenticated: true });
+    } catch {
+      localStorage.removeItem('sb_user');
+      localStorage.removeItem(SESSION_EXPIRY_KEY);
     }
   },
 
   sendOtp: async (phone: string) => {
     set({ isLoading: true });
+
+    // Mock mode (no backend configured): skip the real Firebase SDK so the app
+    // runs fully offline without Firebase credentials. login() accepts any OTP.
+    if (USE_MOCK) {
+      confirmationResult = null;
+      set({ isLoading: false });
+      return { ok: true };
+    }
+
     try {
       const { RecaptchaVerifier, signInWithPhoneNumber } = await import('firebase/auth');
       const { firebaseAuth } = await import('./firebase');
@@ -64,13 +88,20 @@ export const useAuthStore = create<AuthStore>((set) => ({
   login: async (otp: string) => {
     set({ isLoading: true });
     try {
-      if (!confirmationResult) throw new Error('No OTP session — call sendOtp first');
-      const credential = await confirmationResult.confirm(otp);
-      const idToken = await credential.user.getIdToken();
+      let idToken: string;
+      if (USE_MOCK) {
+        // No real Firebase session in mock mode; the API layer returns a mock user.
+        idToken = 'mock-firebase-id-token';
+      } else {
+        if (!confirmationResult) throw new Error('No OTP session — call sendOtp first');
+        const credential = await confirmationResult.confirm(otp);
+        idToken = await credential.user.getIdToken();
+      }
       const res = await authApi.verifyFirebaseToken(idToken);
       if (res.success) {
         const user = res.data.user;
         localStorage.setItem('sb_user', JSON.stringify(user));
+        localStorage.setItem(SESSION_EXPIRY_KEY, String(Date.now() + res.data.expiresIn * 1000));
         set({ user, isAuthenticated: true, isLoading: false });
         return { ok: true };
       }
@@ -89,6 +120,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     recaptchaVerifier = null;
     if (typeof window !== 'undefined') {
       localStorage.removeItem('sb_user');
+      localStorage.removeItem(SESSION_EXPIRY_KEY);
     }
     authApi.logout().catch(() => {});
     set({ user: null, isAuthenticated: false });

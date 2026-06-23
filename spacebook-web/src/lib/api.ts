@@ -18,7 +18,7 @@ import type {
 import { MOCK_SPACES, MOCK_BOOKINGS, MOCK_REVIEWS, MOCK_TIME_SLOTS } from './mock-data';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
-const USE_MOCK = !process.env.NEXT_PUBLIC_API_URL;
+export const USE_MOCK = !process.env.NEXT_PUBLIC_API_URL;
 
 // ─── Safe ID validator ───────────────────────────────────────
 // Allowlist: only alphanumeric, hyphens, and underscores permitted

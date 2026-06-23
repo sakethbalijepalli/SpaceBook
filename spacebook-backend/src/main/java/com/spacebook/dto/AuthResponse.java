@@ -1,10 +1,14 @@
 package com.spacebook.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class AuthResponse {
     private String accessToken;
     private String refreshToken;
     private long expiresIn;
     private UserDto user;
+
+    @JsonProperty("isNewUser")
     private boolean isNewUser;
 
     public AuthResponse() {}
@@ -29,7 +33,10 @@ public class AuthResponse {
     public UserDto getUser() { return user; }
     public void setUser(UserDto user) { this.user = user; }
 
+    @JsonProperty("isNewUser")
     public boolean isNewUser() { return isNewUser; }
+
+    @JsonProperty("isNewUser")
     public void setNewUser(boolean newUser) { isNewUser = newUser; }
 
     public static AuthResponseBuilder builder() {

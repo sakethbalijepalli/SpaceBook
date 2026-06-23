@@ -35,7 +35,7 @@ Dance studios, music rehearsal rooms, photography studios, podcast studios, even
        v
 [Next.js Frontend — Vercel]
        |
-       | REST/JSON — HttpOnly cookie (sb_access_token, SameSite=Strict)
+       | REST/JSON — HttpOnly cookie (sb_access_token, SameSite via COOKIE_SAME_SITE)
        v
 [Spring Boot API Gateway / BFF]
        |
@@ -466,8 +466,9 @@ These rules apply across every layer — frontend, backend, database, and infras
 ### 7.1 Authentication & authorisation
 **Use Firebase Auth for phone OTP.** The client calls `signInWithPhoneNumber()`, confirms the OTP with Firebase, receives a Firebase ID token, and exchanges it at `POST /auth/firebase/verify`. The backend verifies the token with the Firebase Admin SDK (`FirebaseAuth.getInstance().verifyIdToken()`), looks up or creates the user by `phone_number` claim, then issues its own JWT stored in an HttpOnly, Secure, SameSite=Strict cookie.
 
-- **Cookie** (`sb_access_token`): HttpOnly, Secure (`COOKIE_SECURE=true` in prod), SameSite=Strict, path `/`
+- **Cookie** (`sb_access_token`): HttpOnly, Secure (`COOKIE_SECURE=true` in prod), path `/`; SameSite configurable via `COOKIE_SAME_SITE` (default `Strict`)
 - **Cookie `Secure` flag**: controlled by `COOKIE_SECURE` env var (default `false` for local HTTP dev, must be `true` in prod)
+- **Cookie `SameSite`**: `Strict` for same-site local dev; when the web app and API are on different sites (Vercel + Railway/Render), set `COOKIE_SAME_SITE=None` so the browser sends the cookie on cross-site `fetch` calls (the backend forces `Secure` whenever `SameSite=None`, since browsers reject `None` without it)
 - JWT access token is never returned in the response body — it lives only in the cookie
 - Role checks are enforced at the API Gateway AND again at the service layer — never rely on a single enforcement point
 - Every API route and data-fetching function must verify the user's session and role at the top of its handler, before executing any business logic
@@ -532,6 +533,7 @@ FIREBASE_PROJECT_ID=           # Firebase project ID
 FIREBASE_SERVICE_ACCOUNT_JSON= # Raw service account JSON (alternative to file path)
 GOOGLE_APPLICATION_CREDENTIALS= # Path to service account JSON file
 COOKIE_SECURE=true             # Set false for local HTTP dev only
+COOKIE_SAME_SITE=None          # Strict for same-site dev; None for cross-site prod (Vercel + Railway)
 CORS_ALLOWED_ORIGINS=https://spacebookindia.com  # Comma-separated; defaults to localhost:3000
 SPACEBOOK_JWT_SECRET=          # ≥32-char random string
 ```
@@ -795,7 +797,7 @@ See: src/main/java/com/spacebook/repository/BookingRepository.java
 ## Auth pattern (Firebase)
 Frontend: signInWithPhoneNumber → confirm OTP → getIdToken → POST /auth/firebase/verify
 Backend: FirebaseAuthWrapper.verifyIdToken → extract phone_number claim → lookup/create user → issue JWT cookie
-Cookie: HttpOnly, SameSite=Strict; Secure flag controlled by COOKIE_SECURE env var
+Cookie: HttpOnly; SameSite via COOKIE_SAME_SITE (Strict dev / None cross-site prod); Secure via COOKIE_SECURE (forced on when SameSite=None)
 See: src/main/java/com/spacebook/controller/AuthController.java
      src/lib/auth.ts
 ## Error returns (frontend)

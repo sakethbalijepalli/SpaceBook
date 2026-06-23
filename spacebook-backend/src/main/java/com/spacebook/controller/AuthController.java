@@ -22,12 +22,15 @@ public class AuthController {
     private final AuthService authService;
     private final JwtTokenProvider jwtTokenProvider;
     private final boolean cookieSecure;
+    private final String cookieSameSite;
 
     public AuthController(AuthService authService, JwtTokenProvider jwtTokenProvider,
-            @Value("${spacebook.cookie.secure:false}") boolean cookieSecure) {
+            @Value("${spacebook.cookie.secure:false}") boolean cookieSecure,
+            @Value("${spacebook.cookie.same-site:Strict}") String cookieSameSite) {
         this.authService = authService;
         this.jwtTokenProvider = jwtTokenProvider;
         this.cookieSecure = cookieSecure;
+        this.cookieSameSite = cookieSameSite;
     }
 
     @PostMapping("/firebase/verify")
@@ -40,13 +43,8 @@ public class AuthController {
                     request.fullName()
             );
 
-            ResponseCookie cookie = ResponseCookie.from("sb_access_token", authResponse.getAccessToken())
-                    .httpOnly(true)
-                    .secure(cookieSecure)
-                    .sameSite("Strict")
-                    .path("/")
-                    .maxAge(jwtTokenProvider.getExpirationMs() / 1000)
-                    .build();
+            ResponseCookie cookie = buildAccessTokenCookie(
+                    authResponse.getAccessToken(), jwtTokenProvider.getExpirationMs() / 1000);
             response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
             authResponse.setAccessToken(null);
@@ -60,14 +58,24 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Map<String, String>>> logout(HttpServletResponse response) {
-        ResponseCookie cookie = ResponseCookie.from("sb_access_token", "")
-                .httpOnly(true)
-                .secure(cookieSecure)
-                .sameSite("Strict")
-                .path("/")
-                .maxAge(0)
-                .build();
+        ResponseCookie cookie = buildAccessTokenCookie("", 0);
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
         return ResponseEntity.ok(ApiResponse.ok(Map.of("message", "Logged out successfully")));
+    }
+
+    /**
+     * Builds the session cookie. SameSite is configurable because the web app and API
+     * are served from different sites in production (Vercel + Railway/Render); a
+     * cross-site cookie must use SameSite=None, which browsers only honour with Secure.
+     */
+    private ResponseCookie buildAccessTokenCookie(String value, long maxAgeSeconds) {
+        boolean secure = cookieSecure || "None".equalsIgnoreCase(cookieSameSite);
+        return ResponseCookie.from("sb_access_token", value)
+                .httpOnly(true)
+                .secure(secure)
+                .sameSite(cookieSameSite)
+                .path("/")
+                .maxAge(maxAgeSeconds)
+                .build();
     }
 }
