@@ -12,10 +12,13 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
+
+    Optional<Booking> findByRazorpayOrderId(String razorpayOrderId);
 
     Page<Booking> findByGuestIdOrderByCreatedAtDesc(UUID guestId, Pageable pageable);
 

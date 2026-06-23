@@ -1,0 +1,109 @@
+package com.spacebook.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.spacebook.domain.Booking;
+import com.spacebook.domain.BookingStatus;
+import com.spacebook.dto.RazorpayWebhookPayload;
+import com.spacebook.repository.BookingRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.Optional;
+
+@Service
+public class WebhookService {
+
+    private static final Logger log = LoggerFactory.getLogger(WebhookService.class);
+    private static final String HMAC_SHA256 = "HmacSHA256";
+
+    private final BookingRepository bookingRepository;
+    private final ObjectMapper objectMapper;
+    private final String webhookSecret;
+
+    public WebhookService(
+            BookingRepository bookingRepository,
+            ObjectMapper objectMapper,
+            @Value("${spacebook.razorpay.webhook-secret:}") String webhookSecret) {
+        this.bookingRepository = bookingRepository;
+        this.objectMapper = objectMapper;
+        this.webhookSecret = webhookSecret;
+    }
+
+    /**
+     * Verify that the Razorpay X-Razorpay-Signature header matches
+     * HMAC-SHA256(webhookSecret, rawBody).
+     * Returns false immediately if the secret is not configured.
+     */
+    public boolean verifySignature(byte[] rawBody, String signature) {
+        if (webhookSecret == null || webhookSecret.isBlank()) {
+            log.warn("RAZORPAY_WEBHOOK_SECRET is not configured; rejecting webhook");
+            return false;
+        }
+        try {
+            Mac mac = Mac.getInstance(HMAC_SHA256);
+            mac.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), HMAC_SHA256));
+            String computed = HexFormat.of().formatHex(mac.doFinal(rawBody));
+            return computed.equals(signature);
+        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
+            log.error("HMAC verification error", e);
+            return false;
+        }
+    }
+
+    /**
+     * Parse and process a verified Razorpay webhook payload.
+     * Currently handles: payment.captured → confirms the matching booking.
+     * Idempotent: a duplicate payment.captured for an already-confirmed booking is silently skipped.
+     */
+    @Transactional
+    public void processPayload(byte[] rawBody) {
+        RazorpayWebhookPayload webhook;
+        try {
+            webhook = objectMapper.readValue(rawBody, RazorpayWebhookPayload.class);
+        } catch (IOException e) {
+            log.error("Failed to parse Razorpay webhook payload", e);
+            return;
+        }
+
+        if (!"payment.captured".equals(webhook.event())) {
+            log.debug("Ignoring Razorpay event: {}", webhook.event());
+            return;
+        }
+
+        RazorpayWebhookPayload.PaymentEntity payment = webhook.payload().payment().entity();
+        String orderId = payment.orderId();
+        String paymentId = payment.id();
+
+        Optional<Booking> bookingOpt = bookingRepository.findByRazorpayOrderId(orderId);
+        if (bookingOpt.isEmpty()) {
+            log.warn("No booking found for Razorpay order ID: {}", orderId);
+            return;
+        }
+
+        Booking booking = bookingOpt.get();
+
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            log.debug("Booking {} already confirmed; skipping duplicate webhook", booking.getId());
+            return;
+        }
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            log.warn("Cannot confirm booking {} with status {}", booking.getId(), booking.getStatus());
+            return;
+        }
+
+        booking.setStatus(BookingStatus.CONFIRMED);
+        booking.setRazorpayPaymentId(paymentId);
+        bookingRepository.save(booking);
+        log.info("Booking {} confirmed via Razorpay payment {}", booking.getId(), paymentId);
+    }
+}

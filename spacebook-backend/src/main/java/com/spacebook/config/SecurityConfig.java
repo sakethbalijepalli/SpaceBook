@@ -42,6 +42,8 @@ public class SecurityConfig {
                 .requestMatchers("/h2-console/**").permitAll()
                 // Auth endpoints (strip context-path relative)
                 .requestMatchers("/auth/**").permitAll()
+                // Razorpay webhook — no JWT auth, authenticated via HMAC signature
+                .requestMatchers("/webhooks/**").permitAll()
                 // Public read-only Space endpoints
                 .requestMatchers(HttpMethod.GET, "/spaces").permitAll()
                 .requestMatchers(HttpMethod.GET, "/spaces/{id}").permitAll()
