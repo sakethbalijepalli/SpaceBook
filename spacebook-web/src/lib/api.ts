@@ -300,16 +300,37 @@ export const bookingsApi = {
   confirm: async (id: string, razorpayPaymentId: string): Promise<ApiResponse<Booking>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
-      const booking = MOCK_BOOKINGS.find(b => b.id === id);
-      if (booking) {
-        return mockResponse({ ...booking, status: 'confirmed', razorpayPaymentId });
-      }
-      return {
-        success: false,
-        data: null!,
-        error: { code: 'NOT_FOUND', message: 'Booking not found', field: null },
-        meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+      const existing = MOCK_BOOKINGS.find(b => b.id === id);
+      // Dynamically-created mock bookings won't be in MOCK_BOOKINGS — synthesize one.
+      const now = new Date().toISOString();
+      const booking: Booking = existing ?? {
+        id,
+        spaceId: MOCK_SPACES[0].id,
+        guestId: 'mock-user-1',
+        startTime: now,
+        endTime: new Date(Date.now() + 3600000).toISOString(),
+        durationHours: 1,
+        totalAmount: 165000,
+        platformFee: 15000,
+        hostPayout: 150000,
+        status: 'pending',
+        razorpayOrderId: 'order_mock',
+        razorpayPaymentId: null,
+        cancellationReason: null,
+        cancelledAt: null,
+        guest: null,
+        createdAt: now,
+        updatedAt: now,
+        space: {
+          id: MOCK_SPACES[0].id,
+          title: MOCK_SPACES[0].title,
+          category: MOCK_SPACES[0].category,
+          city: MOCK_SPACES[0].city,
+          address: MOCK_SPACES[0].address,
+          coverPhotoUrl: MOCK_SPACES[0].coverPhotoUrl ?? null,
+        },
       };
+      return mockResponse({ ...booking, status: 'confirmed', razorpayPaymentId });
     }
     assertSafeId(id);
     return fetchApi(`/api/v1/bookings/${id}/confirm`, {
