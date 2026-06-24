@@ -136,7 +136,7 @@ export default function SpaceDetailPage() {
       if (!process.env.NEXT_PUBLIC_API_URL) {
         const confirmRes = await bookingsApi.confirm(bookingId, 'pay_mock_' + Date.now());
         if (confirmRes.success) {
-          router.push('/bookings');
+          router.push(`/bookings/${bookingId}`);
         } else {
           alert('Failed to confirm mock booking');
         }
@@ -166,7 +166,7 @@ export default function SpaceDetailPage() {
         }) {
           const confirmRes = await bookingsApi.confirm(bookingId, response.razorpay_payment_id);
           if (confirmRes.success) {
-            router.push('/bookings');
+            router.push(`/bookings/${bookingId}`);
           } else {
             alert('Payment confirmation failed. Please contact support.');
           }
