@@ -17,6 +17,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
+import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
@@ -56,9 +57,10 @@ public class WebhookService {
         try {
             Mac mac = Mac.getInstance(HMAC_SHA256);
             mac.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), HMAC_SHA256));
-            String computed = HexFormat.of().formatHex(mac.doFinal(rawBody));
-            return computed.equals(signature);
-        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
+            byte[] computed = mac.doFinal(rawBody);
+            byte[] provided = HexFormat.of().parseHex(signature);
+            return MessageDigest.isEqual(computed, provided);
+        } catch (NoSuchAlgorithmException | InvalidKeyException | IllegalArgumentException e) {
             log.error("HMAC verification error", e);
             return false;
         }
@@ -84,9 +86,19 @@ public class WebhookService {
             return;
         }
 
+        if (webhook.payload() == null || webhook.payload().payment() == null
+                || webhook.payload().payment().entity() == null) {
+            log.warn("payment.captured event missing payload.payment.entity — ignoring");
+            return;
+        }
         RazorpayWebhookPayload.PaymentEntity payment = webhook.payload().payment().entity();
         String orderId = payment.orderId();
         String paymentId = payment.id();
+
+        if (orderId == null || paymentId == null) {
+            log.warn("payment.captured event missing order_id or payment id — ignoring");
+            return;
+        }
 
         Optional<Booking> bookingOpt = bookingRepository.findByRazorpayOrderId(orderId);
         if (bookingOpt.isEmpty()) {
@@ -102,6 +114,13 @@ public class WebhookService {
         }
         if (booking.getStatus() != BookingStatus.PENDING) {
             log.warn("Cannot confirm booking {} with status {}", booking.getId(), booking.getStatus());
+            return;
+        }
+
+        // Cross-check captured amount against the booking record (spec §7.5)
+        if (payment.amount() != null && payment.amount() != booking.getTotalAmount()) {
+            log.error("Amount mismatch for booking {}: webhook={} paise, booking={} paise — rejecting",
+                    booking.getId(), payment.amount(), booking.getTotalAmount());
             return;
         }
 

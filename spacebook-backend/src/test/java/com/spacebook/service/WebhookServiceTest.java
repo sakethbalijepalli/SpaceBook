@@ -203,4 +203,53 @@ class WebhookServiceTest {
         verify(bookingRepository, never()).save(any());
         verify(notificationService, never()).notifyBookingConfirmed(any());
     }
+
+    @Test
+    void processPayload_missingEntity_doesNotThrow() {
+        String payload = """
+                {"event":"payment.captured","payload":{"payment":{}}}
+                """;
+        assertDoesNotThrow(() ->
+                webhookService.processPayload(payload.getBytes(StandardCharsets.UTF_8)));
+        verify(bookingRepository, never()).findByRazorpayOrderId(any());
+    }
+
+    @Test
+    void processPayload_amountMismatch_doesNotConfirm() {
+        String orderId = "order_mismatch";
+        // Minimal mock — only stubs fields accessed before the early return at the amount check
+        Booking booking = mock(Booking.class);
+        when(booking.getId()).thenReturn(UUID.randomUUID());
+        when(booking.getStatus()).thenReturn(BookingStatus.PENDING);
+        when(booking.getTotalAmount()).thenReturn(500000); // booking expects 500000 paise
+
+        String payload = """
+                {
+                  "event": "payment.captured",
+                  "payload": {
+                    "payment": {
+                      "entity": {
+                        "id": "pay_mismatch",
+                        "order_id": "%s",
+                        "amount": 100000,
+                        "status": "captured",
+                        "currency": "INR"
+                      }
+                    }
+                  }
+                }
+                """.formatted(orderId);
+
+        when(bookingRepository.findByRazorpayOrderId(orderId)).thenReturn(Optional.of(booking));
+
+        webhookService.processPayload(payload.getBytes(StandardCharsets.UTF_8));
+
+        verify(bookingRepository, never()).save(any());
+        verify(notificationService, never()).notifyBookingConfirmed(any());
+    }
+
+    @Test
+    void verifySignature_nonHexSignature_returnsFalse() {
+        assertFalse(webhookService.verifySignature("body".getBytes(StandardCharsets.UTF_8), "not-hex!!"));
+    }
 }
