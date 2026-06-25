@@ -1,4 +1,4 @@
-# System state — last updated 2026-06-16
+# System state — last updated 2026-06-25
 
 ## Built and tested
 - [x] Project scaffolding — workspace structure created
@@ -12,6 +12,8 @@
 - [x] Listing Service (filtered space search, details, and CRUD)
 - [x] Booking Service (hourly availability check, pricing in paise, dynamic Razorpay checkout, cancellation, and SELECT FOR UPDATE pessimistic write lock)
 - [x] Review Service (ratings integration, average recalculations)
+- [x] Guest booking lifecycle UI (steps 1–7): browse → detail → book → Razorpay confirm → booking detail → cancel, with AuthGuard hydration-race fix
+- [x] Host Dashboard (step 8): `GET /spaces/mine` endpoint, My Listings section (`useMySpaces`), create-listing wizard wired to `spacesApi.create` (Zod payload, rupees→paise ×100), host Decline action with inline confirm guard. Verified live in mock mode (Playwright host-flow E2E 18/18 green; backend 52/52)
 
 ## In progress
 *None* (Integration and core logic verified successfully)
