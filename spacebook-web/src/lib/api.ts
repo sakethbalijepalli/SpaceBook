@@ -7,6 +7,7 @@
 import type {
   ApiResponse,
   Space,
+  User,
   Booking,
   Review,
   TimeSlot,
@@ -16,6 +17,7 @@ import type {
   AuthTokens,
   CreateSpaceRequest,
   CreateReviewRequest,
+  UpdateProfileRequest,
 } from '@/types';
 import { MOCK_SPACES, MOCK_BOOKINGS, MOCK_REVIEWS, MOCK_TIME_SLOTS } from './mock-data';
 
@@ -484,6 +486,52 @@ export const bookingsApi = {
     return fetchApi(`/api/v1/bookings/${id}/confirm`, {
       method: 'POST',
       body: JSON.stringify({ razorpayPaymentId }),
+    });
+  },
+};
+
+// ─── Users API ──────────────────────────────────────────────
+
+export const usersApi = {
+  getMe: async (): Promise<ApiResponse<User>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 200));
+      const userJson = typeof window !== 'undefined' ? localStorage.getItem('sb_user') : null;
+      if (!userJson) {
+        return {
+          success: false, data: null!,
+          error: { code: 'UNAUTHORIZED', message: 'Not logged in', field: null },
+          meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+        };
+      }
+      return mockResponse(JSON.parse(userJson) as User);
+    }
+    return fetchApi('/api/v1/users/me');
+  },
+
+  updateMe: async (payload: UpdateProfileRequest): Promise<ApiResponse<User>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 400));
+      const userJson = typeof window !== 'undefined' ? localStorage.getItem('sb_user') : null;
+      const current = userJson ? JSON.parse(userJson) as User : null;
+      if (!current) {
+        return {
+          success: false, data: null!,
+          error: { code: 'UNAUTHORIZED', message: 'Not logged in', field: null },
+          meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+        };
+      }
+      const updated: User = {
+        ...current,
+        fullName: payload.fullName,
+        email: payload.email ?? current.email,
+        updatedAt: new Date().toISOString(),
+      };
+      return mockResponse(updated);
+    }
+    return fetchApi('/api/v1/users/me', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
     });
   },
 };

@@ -242,6 +242,13 @@ export interface CreateReviewRequest {
   comment: string | null;
 }
 
+// ─── Profile Update ──────────────────────────────────────────
+
+export interface UpdateProfileRequest {
+  fullName: string;
+  email?: string | null;
+}
+
 // ─── Space Create ────────────────────────────────────────────
 
 export interface CreateSpaceRequest {

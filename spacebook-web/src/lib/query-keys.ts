@@ -53,4 +53,7 @@ export const queryKeys = {
     /** Single booking by id */
     byId: (id: string) => [...queryKeys.bookings.all, 'detail', id] as const,
   },
+  users: {
+    me: () => ['users', 'me'] as const,
+  },
 } as const;

@@ -73,14 +73,14 @@ export default function Navbar() {
                   My Bookings
                 </Link>
                 <div className="flex items-center space-x-3">
-                  <div className="flex items-center space-x-2">
+                  <Link href="/profile" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
                     <div className="w-8 h-8 bg-violet-100 rounded-sm flex items-center justify-center">
                       <User className="w-4 h-4 text-violet-600" />
                     </div>
                     <span className="text-sm font-medium text-gray-900">
                       {user.fullName.split(' ')[0]}
                     </span>
-                  </div>
+                  </Link>
                   <Button variant="ghost" size="sm" onClick={logout}>
                     Logout
                   </Button>
