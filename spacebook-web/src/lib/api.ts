@@ -27,6 +27,16 @@ const sessionSpaces: Space[] = [];
 // IDs the host has deactivated this session — filtered out of My Listings (mirrors the
 // backend soft-delete, where getHostSpaces only returns active spaces).
 const sessionDeactivatedIds = new Set<string>();
+// Edits applied to existing (seed or session) spaces this session, keyed by id.
+const sessionSpaceOverrides = new Map<string, Space>();
+
+// Resolve the current mock view of a space: an edit override wins, then a
+// session-created space, then the static seed.
+function resolveMockSpace(id: string): Space | undefined {
+  return sessionSpaceOverrides.get(id)
+    ?? sessionSpaces.find(s => s.id === id)
+    ?? MOCK_SPACES.find(s => s.id === id);
+}
 
 // ─── Safe ID validator ───────────────────────────────────────
 // Allowlist: only alphanumeric, hyphens, and underscores permitted
@@ -187,7 +197,7 @@ export const spacesApi = {
   getById: async (id: string): Promise<ApiResponse<Space>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 300));
-      const space = MOCK_SPACES.find(s => s.id === id);
+      const space = resolveMockSpace(id);
       if (!space) {
         return {
           success: false,
@@ -265,12 +275,54 @@ export const spacesApi = {
   getMySpaces: async (): Promise<ApiResponse<PaginatedResponse<Space>>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
-      const all = [...sessionSpaces, ...MOCK_SPACES].filter(
-        s => !sessionDeactivatedIds.has(s.id)
-      );
+      const all = [...sessionSpaces, ...MOCK_SPACES]
+        .filter(s => !sessionDeactivatedIds.has(s.id))
+        .map(s => sessionSpaceOverrides.get(s.id) ?? s);
       return mockResponse(mockPaginated(all));
     }
     return fetchApi('/api/v1/spaces/mine');
+  },
+
+  update: async (id: string, payload: CreateSpaceRequest): Promise<ApiResponse<Space>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 500));
+      const current = resolveMockSpace(id);
+      if (!current) {
+        return {
+          success: false,
+          data: null!,
+          error: { code: 'NOT_FOUND', message: 'Space not found', field: null },
+          meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+        };
+      }
+      const updated: Space = {
+        ...current,
+        title: payload.title,
+        description: payload.description,
+        category: payload.category,
+        city: payload.city,
+        address: payload.address,
+        pricePerHour: payload.pricePerHour,
+        minHours: payload.minHours,
+        maxCapacity: payload.maxCapacity,
+        amenities: payload.amenities,
+        rules: payload.rules,
+        availabilityWindows: payload.availabilityWindows.map((w, i) => ({
+          id: `${id}-aw-${i}`, spaceId: id,
+          dayOfWeek: w.dayOfWeek, openTime: w.openTime, closeTime: w.closeTime,
+        })),
+        updatedAt: new Date().toISOString(),
+      };
+      const sIdx = sessionSpaces.findIndex(s => s.id === id);
+      if (sIdx !== -1) sessionSpaces[sIdx] = updated;
+      else sessionSpaceOverrides.set(id, updated);
+      return mockResponse(updated);
+    }
+    assertSafeId(id);
+    return fetchApi(`/api/v1/spaces/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
   },
 
   remove: async (id: string): Promise<ApiResponse<null>> => {

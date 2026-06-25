@@ -116,6 +116,23 @@ export function useCreateSpace() {
 }
 
 /**
+ * Updates an existing host listing. Invalidates the host's space list and the
+ * edited space's detail entry so both reflect the change.
+ */
+export function useUpdateSpace(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateSpaceRequest) => spacesApi.update(id, payload),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.spaces.mine() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.spaces.byId(id) });
+    },
+  });
+}
+
+/**
  * Deactivates (soft-deletes) a host listing. Invalidates the host's space list,
  * from which the deactivated listing then drops out.
  */

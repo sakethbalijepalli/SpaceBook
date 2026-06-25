@@ -88,7 +88,7 @@ export default function HostListings() {
                 </div>
               </Link>
 
-              <div className="flex-shrink-0">
+              <div className="flex items-center gap-3 flex-shrink-0">
                 {confirmingId === space.id ? (
                   <div className="flex items-center gap-2">
                     <button
@@ -107,12 +107,20 @@ export default function HostListings() {
                     </button>
                   </div>
                 ) : (
-                  <button
-                    onClick={() => setConfirmingId(space.id)}
-                    className="text-xs font-medium text-gray-500 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-violet-500"
-                  >
-                    Deactivate
-                  </button>
+                  <>
+                    <Link
+                      href={`/host/spaces/${space.id}/edit`}
+                      className="text-xs font-medium text-violet-600 hover:text-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 rounded-sm"
+                    >
+                      Edit
+                    </Link>
+                    <button
+                      onClick={() => setConfirmingId(space.id)}
+                      className="text-xs font-medium text-gray-500 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    >
+                      Deactivate
+                    </button>
+                  </>
                 )}
               </div>
             </div>

@@ -18,6 +18,22 @@ export function formatINR(paise: number): string {
 }
 
 /**
+ * Convert whole rupees to paise (the integer unit stored everywhere).
+ * e.g. 1500 → 150000. Use at the form→API boundary.
+ */
+export function rupeesToPaise(rupees: number): number {
+  return Math.round(rupees * 100);
+}
+
+/**
+ * Convert paise back to whole rupees for editable numeric inputs.
+ * e.g. 150000 → 1500. For display use formatINR instead.
+ */
+export function paiseToRupees(paise: number): number {
+  return Math.round(paise / 100);
+}
+
+/**
  * Format paise to INR with decimals.
  * e.g. 150050 → "₹1,500.50"
  */
