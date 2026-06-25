@@ -115,6 +115,22 @@ export function useCreateSpace() {
   });
 }
 
+/**
+ * Deactivates (soft-deletes) a host listing. Invalidates the host's space list,
+ * from which the deactivated listing then drops out.
+ */
+export function useDeactivateSpace() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => spacesApi.remove(id),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.spaces.mine() });
+    },
+  });
+}
+
 // ─── Reviews ─────────────────────────────────────────────────
 
 /**

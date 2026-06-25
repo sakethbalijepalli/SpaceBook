@@ -24,6 +24,9 @@ export const USE_MOCK = !process.env.NEXT_PUBLIC_API_URL;
 
 // Session store for mock-created spaces (cleared on page reload, same as other mock state).
 const sessionSpaces: Space[] = [];
+// IDs the host has deactivated this session — filtered out of My Listings (mirrors the
+// backend soft-delete, where getHostSpaces only returns active spaces).
+const sessionDeactivatedIds = new Set<string>();
 
 // ─── Safe ID validator ───────────────────────────────────────
 // Allowlist: only alphanumeric, hyphens, and underscores permitted
@@ -262,9 +265,24 @@ export const spacesApi = {
   getMySpaces: async (): Promise<ApiResponse<PaginatedResponse<Space>>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
-      return mockResponse(mockPaginated([...sessionSpaces, ...MOCK_SPACES]));
+      const all = [...sessionSpaces, ...MOCK_SPACES].filter(
+        s => !sessionDeactivatedIds.has(s.id)
+      );
+      return mockResponse(mockPaginated(all));
     }
     return fetchApi('/api/v1/spaces/mine');
+  },
+
+  remove: async (id: string): Promise<ApiResponse<null>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 400));
+      sessionDeactivatedIds.add(id);
+      const idx = sessionSpaces.findIndex(s => s.id === id);
+      if (idx !== -1) sessionSpaces.splice(idx, 1);
+      return mockResponse(null);
+    }
+    assertSafeId(id);
+    return fetchApi(`/api/v1/spaces/${id}`, { method: 'DELETE' });
   },
 };
 
