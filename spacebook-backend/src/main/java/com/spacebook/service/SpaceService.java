@@ -188,6 +188,14 @@ public class SpaceService {
         return convertToDto(savedSpace);
     }
 
+    @Transactional(readOnly = true)
+    public PaginatedResponse<SpaceDto> getHostSpaces(User host) {
+        List<SpaceDto> dtos = spaceRepository.findByHostIdAndActiveTrue(host.getId())
+                .stream().map(this::convertToDto).collect(Collectors.toList());
+        return PaginatedResponse.<SpaceDto>builder()
+                .items(dtos).cursor(null).hasMore(false).build();
+    }
+
     @Transactional
     public void deleteSpace(UUID id, User host) {
         Space space = spaceRepository.findById(id)

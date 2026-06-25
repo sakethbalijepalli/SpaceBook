@@ -49,6 +49,15 @@ public class SpaceController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
+    @GetMapping("/mine")
+    public ResponseEntity<ApiResponse<PaginatedResponse<SpaceDto>>> getMySpaces(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        if (userPrincipal == null) return ResponseEntity.status(401).build();
+        User host = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Host user not found"));
+        return ResponseEntity.ok(ApiResponse.ok(spaceService.getHostSpaces(host)));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<SpaceDto>> getSpaceById(@PathVariable UUID id) {
         try {

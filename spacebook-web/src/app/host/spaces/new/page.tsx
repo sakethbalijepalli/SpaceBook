@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { z } from 'zod';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import AuthGuard from '@/components/layout/AuthGuard';
@@ -9,8 +10,27 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { CITY_LABELS, CATEGORY_LABELS } from '@/types';
 import type { City, SpaceCategory } from '@/types';
+import { useCreateSpace } from '@/hooks/useSpaces';
 import { cn } from '@/lib/utils';
-import { ChevronLeft, ChevronRight, Upload, MapPin, Clock, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Upload, Clock, Check } from 'lucide-react';
+
+const createSpaceSchema = z.object({
+  title: z.string().min(1),
+  category: z.string().min(1),
+  city: z.string().min(1),
+  address: z.string().min(1),
+  description: z.string().min(1),
+  pricePerHour: z.number().int().positive(),
+  minHours: z.number().int().positive(),
+  maxCapacity: z.number().int().positive(),
+  amenities: z.array(z.string()),
+  rules: z.string().nullable(),
+  availabilityWindows: z.array(z.object({
+    dayOfWeek: z.number(),
+    openTime: z.string(),
+    closeTime: z.string(),
+  })),
+});
 
 const cities = Object.entries(CITY_LABELS) as [City, string][];
 const categories = Object.entries(CATEGORY_LABELS) as [SpaceCategory, string][];
@@ -32,7 +52,8 @@ const steps: { key: Step; label: string }[] = [
 export default function CreateListingPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>('basics');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const createSpace = useCreateSpace();
 
   const [form, setForm] = useState({
     title: '',
@@ -84,19 +105,35 @@ export default function CreateListingPage() {
   };
 
   const handleSubmit = async () => {
-    setIsSubmitting(true);
+    setSubmitError(null);
     try {
-      // TODO: replace with real spacesApi.create() call.
-      await new Promise(r => setTimeout(r, 1500));
-      router.push('/host/dashboard');
-    } catch (err) {
-      if (process.env.NODE_ENV !== 'production') {
-        console.error('[CreateListing] Submission error:', err);
+      const availabilityWindows = form.availability
+        .map((d, i) => ({ ...d, dayOfWeek: i }))
+        .filter(d => d.enabled)
+        .map(({ dayOfWeek, openTime, closeTime }) => ({ dayOfWeek, openTime, closeTime }));
+
+      const payload = createSpaceSchema.parse({
+        title: form.title.trim(),
+        category: form.category,
+        city: form.city,
+        address: form.address.trim(),
+        description: form.description.trim(),
+        pricePerHour: Number(form.pricePerHour) * 100, // rupees → paise
+        minHours: Number(form.minHours) || 1,
+        maxCapacity: Number(form.maxCapacity),
+        amenities: form.amenities,
+        rules: form.rules.trim() || null,
+        availabilityWindows,
+      });
+
+      const res = await createSpace.mutateAsync(payload as Parameters<typeof createSpace.mutateAsync>[0]);
+      if (res.success) {
+        router.push('/host/dashboard');
+      } else {
+        setSubmitError(res.error?.message ?? 'Something went wrong. Please try again.');
       }
-      // Surface a user-friendly message; do not expose the raw error.
-      alert('Something went wrong while submitting your listing. Please try again.');
-    } finally {
-      setIsSubmitting(false);
+    } catch (err) {
+      setSubmitError('Something went wrong while submitting your listing. Please try again.');
     }
   };
 
@@ -410,6 +447,9 @@ export default function CreateListingPage() {
           </div>
 
           {/* Navigation Buttons */}
+          {submitError && (
+            <p className="mt-4 text-sm text-red-600 text-center">{submitError}</p>
+          )}
           <div className="flex items-center justify-between mt-6">
             <Button
               variant="ghost"
@@ -436,7 +476,7 @@ export default function CreateListingPage() {
                 variant="primary"
                 size="lg"
                 onClick={handleSubmit}
-                isLoading={isSubmitting}
+                isLoading={createSpace.isPending}
               >
                 Submit Listing
               </Button>

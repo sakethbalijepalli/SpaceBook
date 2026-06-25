@@ -116,6 +116,52 @@ export function useCancelBooking() {
 }
 
 /**
+ * Host declines a booking. Optimistic update sets status to 'cancelled_host'.
+ * Mirrors useCancelBooking but targets the host bookings cache.
+ */
+export function useDeclineBooking() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      bookingsApi.cancel(id, reason),
+
+    onMutate: async ({ id }) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.bookings.hostAll() });
+
+      const previous = queryClient.getQueryData<PaginatedResponse<Booking>>(
+        queryKeys.bookings.hostAll()
+      );
+
+      if (previous) {
+        queryClient.setQueryData<PaginatedResponse<Booking>>(
+          queryKeys.bookings.hostAll(),
+          {
+            ...previous,
+            items: previous.items.map((b) =>
+              b.id === id ? { ...b, status: 'cancelled_host' as const } : b
+            ),
+          }
+        );
+      }
+
+      return { previous };
+    },
+
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(queryKeys.bookings.hostAll(), context.previous);
+      }
+    },
+
+    onSettled: (_data, _err, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.bookings.hostAll() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.bookings.byId(id) });
+    },
+  });
+}
+
+/**
  * Confirm payment for a booking (called after Razorpay succeeds).
  * Invalidates both the booking detail and the bookings list.
  */

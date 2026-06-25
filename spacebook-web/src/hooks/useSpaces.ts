@@ -5,10 +5,10 @@
 
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { spacesApi } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
-import type { SpaceSearchParams } from '@/types';
+import type { SpaceSearchParams, CreateSpaceRequest } from '@/types';
 
 // ─── Space Search ────────────────────────────────────────────
 
@@ -81,5 +81,36 @@ export function useSpaceReviews(id: string) {
       return res.data; // PaginatedResponse<Review>
     },
     enabled: Boolean(id),
+  });
+}
+
+// ─── Host: My Spaces ─────────────────────────────────────────
+
+/**
+ * Fetches the authenticated host's own active listings.
+ */
+export function useMySpaces() {
+  return useQuery({
+    queryKey: queryKeys.spaces.mine(),
+    queryFn: async () => {
+      const res = await spacesApi.getMySpaces();
+      if (!res.success) throw new Error(res.error?.message ?? 'Could not load your listings');
+      return res.data; // PaginatedResponse<Space>
+    },
+  });
+}
+
+/**
+ * Creates a new space listing. Invalidates the host's space list on success.
+ */
+export function useCreateSpace() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateSpaceRequest) => spacesApi.create(payload),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.spaces.mine() });
+    },
   });
 }

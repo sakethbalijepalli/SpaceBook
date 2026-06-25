@@ -233,3 +233,19 @@ export interface BookingCreateResponse {
   amount: number;    // paise
   currency: string;
 }
+
+// ─── Space Create ────────────────────────────────────────────
+
+export interface CreateSpaceRequest {
+  title: string;
+  category: SpaceCategory;
+  city: City;
+  address: string;
+  description: string;
+  pricePerHour: number;   // paise
+  minHours: number;
+  maxCapacity: number;
+  amenities: string[];
+  rules: string | null;
+  availabilityWindows: { dayOfWeek: number; openTime: string; closeTime: string }[];
+}

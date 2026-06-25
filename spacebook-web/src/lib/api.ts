@@ -14,11 +14,15 @@ import type {
   PaginatedResponse,
   AuthLoginResponse,
   AuthTokens,
+  CreateSpaceRequest,
 } from '@/types';
 import { MOCK_SPACES, MOCK_BOOKINGS, MOCK_REVIEWS, MOCK_TIME_SLOTS } from './mock-data';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 export const USE_MOCK = !process.env.NEXT_PUBLIC_API_URL;
+
+// Session store for mock-created spaces (cleared on page reload, same as other mock state).
+let sessionSpaces: Space[] = [];
 
 // ─── Safe ID validator ───────────────────────────────────────
 // Allowlist: only alphanumeric, hyphens, and underscores permitted
@@ -122,7 +126,7 @@ export const authApi = {
           phone: '+919876543210',
           fullName: fullName || 'Mock User',
           email: null,
-          role: 'guest' as const,
+          role: 'host' as const,
           isVerified: true,
           avatarUrl: null,
           createdAt: new Date().toISOString(),
@@ -213,6 +217,53 @@ export const spacesApi = {
     }
     assertSafeId(spaceId);
     return fetchApi(`/api/v1/spaces/${spaceId}/reviews`);
+  },
+
+  create: async (payload: CreateSpaceRequest): Promise<ApiResponse<Space>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 500));
+      const now = new Date().toISOString();
+      const space: Space = {
+        id: `s-${Date.now()}`,
+        hostId: 'mock-user-1',
+        title: payload.title,
+        description: payload.description,
+        category: payload.category,
+        city: payload.city,
+        address: payload.address,
+        latitude: null,
+        longitude: null,
+        pricePerHour: payload.pricePerHour,
+        minHours: payload.minHours,
+        maxCapacity: payload.maxCapacity,
+        amenities: payload.amenities,
+        rules: payload.rules,
+        isActive: true,
+        isApproved: false,
+        coverPhotoUrl: null,
+        photos: [],
+        availabilityWindows: [],
+        averageRating: null,
+        reviewCount: 0,
+        host: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      sessionSpaces.unshift(space);
+      return mockResponse(space);
+    }
+    return fetchApi('/api/v1/spaces', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getMySpaces: async (): Promise<ApiResponse<PaginatedResponse<Space>>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 400));
+      return mockResponse(mockPaginated([...sessionSpaces, ...MOCK_SPACES]));
+    }
+    return fetchApi('/api/v1/spaces/mine');
   },
 };
 

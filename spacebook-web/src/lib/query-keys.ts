@@ -35,6 +35,9 @@ export const queryKeys = {
     /** Reviews for a specific space */
     reviews: (id: string) =>
       [...queryKeys.spaces.byId(id), 'reviews'] as const,
+
+    /** Host's own space listings */
+    mine: () => [...queryKeys.spaces.all, 'mine'] as const,
   },
 
   bookings: {
