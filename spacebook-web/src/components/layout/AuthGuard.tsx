@@ -16,7 +16,7 @@
    API endpoint (§7.1). Never rely on client-side guards alone.
    ============================================================ */
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/auth';
 import type { UserRole } from '@/types';
@@ -29,19 +29,17 @@ interface AuthGuardProps {
 
 export default function AuthGuard({ children, role }: AuthGuardProps) {
   const router = useRouter();
-  const { isAuthenticated, user, hydrate } = useAuthStore();
-  // Start as true if the store already has auth (client-side nav);
-  // false when the page is freshly loaded and needs hydration from localStorage.
-  const [hydrated, setHydrated] = useState(isAuthenticated);
+  // `isHydrated` is owned by the Zustand store and flipped true inside hydrate(),
+  // so we never call a React setState synchronously from an effect here. On
+  // client-side navigation the store is already hydrated, so there is no flash.
+  const { isAuthenticated, user, hydrate, isHydrated } = useAuthStore();
 
   useEffect(() => {
     hydrate();
-    setHydrated(true);
   }, [hydrate]);
 
   useEffect(() => {
-    if (!hydrated) return; // wait until hydration completes before redirecting
-    if (typeof window === 'undefined') return;
+    if (!isHydrated) return; // wait until hydration completes before redirecting
 
     if (!isAuthenticated) {
       router.replace('/login');
@@ -51,10 +49,10 @@ export default function AuthGuard({ children, role }: AuthGuardProps) {
     if (role && user?.role !== role) {
       router.replace('/login');
     }
-  }, [isAuthenticated, user, role, router, hydrated]);
+  }, [isAuthenticated, user, role, router, isHydrated]);
 
   // Render nothing while hydrating or when access is denied.
-  if (!hydrated || !isAuthenticated) return null;
+  if (!isHydrated || !isAuthenticated) return null;
   if (role && user?.role !== role) return null;
 
   return <>{children}</>;

@@ -8,6 +8,7 @@ import Footer from '@/components/layout/Footer';
 import AuthGuard from '@/components/layout/AuthGuard';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
+import ReviewForm from '@/components/reviews/ReviewForm';
 import { useBooking, useCancelBooking } from '@/hooks/useBookings';
 import { CATEGORY_LABELS } from '@/types';
 import {
@@ -28,6 +29,7 @@ export default function BookingDetailPage() {
   const { mutate: cancel, isPending: isCancelling } = useCancelBooking();
 
   const canCancel = booking?.status === 'pending' || booking?.status === 'confirmed';
+  const canReview = booking?.status === 'confirmed' || booking?.status === 'completed';
 
   if (isLoading) {
     return (
@@ -175,6 +177,13 @@ export default function BookingDetailPage() {
             <div className="bg-gray-50 border border-gray-200 rounded-sm px-4 py-3 mb-4">
               <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Cancellation reason</p>
               <p className="text-sm text-gray-700 mt-1">{booking.cancellationReason}</p>
+            </div>
+          )}
+
+          {/* Review */}
+          {canReview && (
+            <div className="mb-4">
+              <ReviewForm bookingId={booking.id} spaceId={booking.spaceId} />
             </div>
           )}
 

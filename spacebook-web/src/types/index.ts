@@ -234,6 +234,14 @@ export interface BookingCreateResponse {
   currency: string;
 }
 
+// ─── Review Create ───────────────────────────────────────────
+
+export interface CreateReviewRequest {
+  bookingId: string;
+  rating: number;       // 1–5
+  comment: string | null;
+}
+
 // ─── Space Create ────────────────────────────────────────────
 
 export interface CreateSpaceRequest {

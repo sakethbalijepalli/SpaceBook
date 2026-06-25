@@ -15,6 +15,7 @@ import type {
   AuthLoginResponse,
   AuthTokens,
   CreateSpaceRequest,
+  CreateReviewRequest,
 } from '@/types';
 import { MOCK_SPACES, MOCK_BOOKINGS, MOCK_REVIEWS, MOCK_TIME_SLOTS } from './mock-data';
 
@@ -22,7 +23,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 export const USE_MOCK = !process.env.NEXT_PUBLIC_API_URL;
 
 // Session store for mock-created spaces (cleared on page reload, same as other mock state).
-let sessionSpaces: Space[] = [];
+const sessionSpaces: Space[] = [];
 
 // ─── Safe ID validator ───────────────────────────────────────
 // Allowlist: only alphanumeric, hyphens, and underscores permitted
@@ -264,6 +265,32 @@ export const spacesApi = {
       return mockResponse(mockPaginated([...sessionSpaces, ...MOCK_SPACES]));
     }
     return fetchApi('/api/v1/spaces/mine');
+  },
+};
+
+// ─── Reviews API ────────────────────────────────────────────
+
+export const reviewsApi = {
+  create: async (payload: CreateReviewRequest): Promise<ApiResponse<Review>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 400));
+      const now = new Date().toISOString();
+      const review: Review = {
+        id: `r-${Date.now()}`,
+        bookingId: payload.bookingId,
+        guestId: 'mock-user-1',
+        spaceId: MOCK_SPACES[0].id,
+        rating: payload.rating,
+        comment: payload.comment,
+        guest: { id: 'mock-user-1', fullName: 'Mock User', avatarUrl: null },
+        createdAt: now,
+      };
+      return mockResponse(review);
+    }
+    return fetchApi('/api/v1/reviews', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 };
 

@@ -6,9 +6,9 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { spacesApi } from '@/lib/api';
+import { spacesApi, reviewsApi } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
-import type { SpaceSearchParams, CreateSpaceRequest } from '@/types';
+import type { SpaceSearchParams, CreateSpaceRequest, CreateReviewRequest } from '@/types';
 
 // ─── Space Search ────────────────────────────────────────────
 
@@ -111,6 +111,25 @@ export function useCreateSpace() {
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.mine() });
+    },
+  });
+}
+
+// ─── Reviews ─────────────────────────────────────────────────
+
+/**
+ * Submits a review for a completed/confirmed booking. On success, invalidates
+ * the space's reviews list and detail (its average rating just changed).
+ */
+export function useCreateReview(spaceId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateReviewRequest) => reviewsApi.create(payload),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.spaces.reviews(spaceId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.spaces.byId(spaceId) });
     },
   });
 }

@@ -7,11 +7,10 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import Button from '@/components/ui/Button';
-import Badge from '@/components/ui/Badge';
 import { bookingsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { useSpaceDetail, useSpaceReviews, useSpaceAvailability } from '@/hooks/useSpaces';
-import { CATEGORY_LABELS, CITY_LABELS } from '@/types';
+import { CATEGORY_LABELS } from '@/types';
 import { formatINR, formatSlot, getCategoryEmoji, cn } from '@/lib/utils';
 import { Star, MapPin, Users, Clock, ChevronLeft, Calendar,
   Wifi, Car, Wind, Music, Camera, Mic,

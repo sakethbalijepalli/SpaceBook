@@ -6,7 +6,6 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
 import { useAuthStore } from '@/lib/auth';
 import { normalizePhone } from '@/lib/utils';
 import { ChevronLeft, Phone, Shield } from 'lucide-react';

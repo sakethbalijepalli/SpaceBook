@@ -20,6 +20,9 @@ export interface OtpResult {
 }
 
 interface AuthStore extends AuthState {
+  // True once hydrate() has run on the client. Guards against redirecting
+  // before localStorage has been read on a full page load.
+  isHydrated: boolean;
   login: (otp: string) => Promise<OtpResult>;
   sendOtp: (phone: string) => Promise<OtpResult>;
   logout: () => void;
@@ -31,11 +34,15 @@ export const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   isAuthenticated: false,
   isLoading: false,
+  isHydrated: false,
 
   hydrate: () => {
     if (typeof window === 'undefined') return;
     const userJson = localStorage.getItem('sb_user');
-    if (!userJson) return;
+    if (!userJson) {
+      set({ isHydrated: true });
+      return;
+    }
 
     // The session cookie is HttpOnly (unreadable here); if its tracked lifetime has
     // elapsed, treat the session as gone rather than show a stale authenticated UI.
@@ -43,15 +50,17 @@ export const useAuthStore = create<AuthStore>((set) => ({
     if (!expiry || Date.now() >= expiry) {
       localStorage.removeItem('sb_user');
       localStorage.removeItem(SESSION_EXPIRY_KEY);
+      set({ isHydrated: true });
       return;
     }
 
     try {
       const user = JSON.parse(userJson) as User;
-      set({ user, isAuthenticated: true });
+      set({ user, isAuthenticated: true, isHydrated: true });
     } catch {
       localStorage.removeItem('sb_user');
       localStorage.removeItem(SESSION_EXPIRY_KEY);
+      set({ isHydrated: true });
     }
   },
 

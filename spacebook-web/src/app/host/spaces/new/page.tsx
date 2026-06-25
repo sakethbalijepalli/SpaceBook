@@ -132,7 +132,7 @@ export default function CreateListingPage() {
       } else {
         setSubmitError(res.error?.message ?? 'Something went wrong. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setSubmitError('Something went wrong while submitting your listing. Please try again.');
     }
   };
