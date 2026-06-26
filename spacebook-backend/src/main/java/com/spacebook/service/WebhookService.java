@@ -33,6 +33,11 @@ public class WebhookService {
     private final NotificationService notificationService;
     private final String webhookSecret;
 
+    /**
+     * Creates a webhook service with its required dependencies.
+     *
+     * @param webhookSecret the HMAC secret used to verify Razorpay webhook signatures
+     */
     public WebhookService(
             BookingRepository bookingRepository,
             ObjectMapper objectMapper,
@@ -45,10 +50,12 @@ public class WebhookService {
     }
 
     /**
-     * Verify that the Razorpay X-Razorpay-Signature header matches
-     * HMAC-SHA256(webhookSecret, rawBody).
-     * Returns false immediately if the secret is not configured.
-     */
+         * Verifies a Razorpay webhook signature.
+         *
+         * @param rawBody   the webhook request body
+         * @param signature the hex-encoded value from the {@code X-Razorpay-Signature} header
+         * @return {@code true} if the signature matches the request body, {@code false} otherwise
+         */
     public boolean verifySignature(byte[] rawBody, String signature) {
         if (webhookSecret == null || webhookSecret.isBlank()) {
             log.warn("RAZORPAY_WEBHOOK_SECRET is not configured; rejecting webhook");
@@ -67,9 +74,9 @@ public class WebhookService {
     }
 
     /**
-     * Parse and process a verified Razorpay webhook payload.
-     * Currently handles: payment.captured → confirms the matching booking.
-     * Idempotent: a duplicate payment.captured for an already-confirmed booking is silently skipped.
+     * Processes a verified Razorpay webhook payload and confirms the matching booking for a captured payment.
+     *
+     * @param rawBody the webhook JSON payload bytes
      */
     @Transactional
     public void processPayload(byte[] rawBody) {

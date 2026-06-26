@@ -21,6 +21,9 @@ const statusFilters: { value: BookingStatus | 'all'; label: string }[] = [
   { value: 'pending', label: 'Pending' },
 ];
 
+/**
+ * Renders the bookings page with status filters and booking details.
+ */
 export default function BookingsPage() {
   const [filter, setFilter] = useState<BookingStatus | 'all'>('all');
 

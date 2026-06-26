@@ -8,6 +8,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class FirebaseAuthWrapper {
 
+    /**
+     * Verifies a Firebase ID token.
+     *
+     * @param idToken the Firebase ID token to verify
+     * @return the verified Firebase token
+     * @throws FirebaseAuthException if token verification fails
+     */
     public FirebaseToken verifyIdToken(String idToken) throws FirebaseAuthException {
         return FirebaseAuth.getInstance().verifyIdToken(idToken);
     }

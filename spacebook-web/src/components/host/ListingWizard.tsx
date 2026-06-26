@@ -49,6 +49,18 @@ interface ListingWizardProps {
   onSuccess: () => void;
 }
 
+/**
+ * Renders the listing creation and editing wizard.
+ *
+ * Manages local form state across four steps and submits the completed listing.
+ *
+ * @param mode - Controls the header text for create or edit flow.
+ * @param initialValues - Initial form values to load into the wizard.
+ * @param submitLabel - Label for the final submit button.
+ * @param isSubmitting - Whether the final submit button is loading.
+ * @param onSubmit - Called with the validated listing payload.
+ * @param onSuccess - Called after a successful submission.
+ */
 export default function ListingWizard({
   mode, initialValues, submitLabel, isSubmitting, onSubmit, onSuccess,
 }: ListingWizardProps) {

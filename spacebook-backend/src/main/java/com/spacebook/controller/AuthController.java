@@ -24,6 +24,12 @@ public class AuthController {
     private final boolean cookieSecure;
     private final String cookieSameSite;
 
+    /**
+     * Initializes the controller with authentication services and cookie settings.
+     *
+     * @param  cookieSecure    whether the access-token cookie is always marked secure
+     * @param  cookieSameSite  the SameSite attribute applied to the access-token cookie
+     */
     public AuthController(AuthService authService, JwtTokenProvider jwtTokenProvider,
             @Value("${spacebook.cookie.secure:false}") boolean cookieSecure,
             @Value("${spacebook.cookie.same-site:Strict}") String cookieSameSite) {
@@ -33,6 +39,13 @@ public class AuthController {
         this.cookieSameSite = cookieSameSite;
     }
 
+    /**
+     * Verifies a Firebase ID token and returns the authenticated user response.
+     *
+     * @param request the verification request containing the Firebase ID token and full name
+     * @param response the HTTP response used to set the access-token cookie
+     * @return a success response with the authenticated user data, or a bad request response if the token is invalid
+     */
     @PostMapping("/firebase/verify")
     public ResponseEntity<ApiResponse<AuthResponse>> verifyFirebaseToken(
             @Valid @RequestBody VerifyFirebaseTokenRequest request,
@@ -56,6 +69,11 @@ public class AuthController {
         }
     }
 
+    /**
+     * Clears the access token cookie and confirms logout.
+     *
+     * @return a response containing a success message
+     */
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Map<String, String>>> logout(HttpServletResponse response) {
         ResponseCookie cookie = buildAccessTokenCookie("", 0);
@@ -64,9 +82,11 @@ public class AuthController {
     }
 
     /**
-     * Builds the session cookie. SameSite is configurable because the web app and API
-     * are served from different sites in production (Vercel + Railway/Render); a
-     * cross-site cookie must use SameSite=None, which browsers only honour with Secure.
+     * Builds the access-token cookie.
+     *
+     * @param value the cookie value
+     * @param maxAgeSeconds the cookie lifetime in seconds
+     * @return the configured access-token cookie
      */
     private ResponseCookie buildAccessTokenCookie(String value, long maxAgeSeconds) {
         boolean secure = cookieSecure || "None".equalsIgnoreCase(cookieSameSite);

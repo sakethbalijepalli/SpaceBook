@@ -14,15 +14,25 @@ public class WebhookController {
     private static final Logger log = LoggerFactory.getLogger(WebhookController.class);
     private final WebhookService webhookService;
 
+    /**
+     * Creates a webhook controller with the given webhook service.
+     *
+     * @param webhookService the service used to verify and process webhook payloads
+     */
     public WebhookController(WebhookService webhookService) {
         this.webhookService = webhookService;
     }
 
     /**
-     * Razorpay calls this endpoint after a payment event.
-     * No JWT auth — authenticated via HMAC-SHA256 signature in X-Razorpay-Signature header.
-     * Per §7.5: signature must be verified before processing any payload.
-     */
+         * Handles Razorpay payment webhooks.
+         *
+         * Verifies the HMAC signature from the {@code X-Razorpay-Signature} header before processing
+         * the request body.
+         *
+         * @param signature the value of the {@code X-Razorpay-Signature} header
+         * @param rawBody   the raw request body
+         * @return          {@code 200 OK} when the payload is accepted, {@code 400 Bad Request} otherwise
+         */
     @PostMapping(value = "/razorpay", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Void> handleRazorpayWebhook(
             @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature,

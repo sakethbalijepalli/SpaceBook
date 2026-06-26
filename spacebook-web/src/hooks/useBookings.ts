@@ -60,13 +60,9 @@ export function useBooking(id: string) {
 // ─── Mutations ───────────────────────────────────────────────
 
 /**
- * Cancel a booking with an optimistic update.
+ * Cancels a booking.
  *
- * On call:
- *   1. Snapshot the current guest bookings list.
- *   2. Immediately patch the item's status to 'cancelled_guest' in the cache.
- *   3. On error, roll back to the snapshot.
- *   4. On success or error, invalidate so the server state is re-fetched.
+ * @returns A mutation for cancelling a booking by ID and reason.
  */
 export function useCancelBooking() {
   const queryClient = useQueryClient();
@@ -116,8 +112,9 @@ export function useCancelBooking() {
 }
 
 /**
- * Host declines a booking. Optimistic update sets status to 'cancelled_host'.
- * Mirrors useCancelBooking but targets the host bookings cache.
+ * Declines a booking on the host side and updates booking caches.
+ *
+ * @returns The mutation object for declining a booking.
  */
 export function useDeclineBooking() {
   const queryClient = useQueryClient();

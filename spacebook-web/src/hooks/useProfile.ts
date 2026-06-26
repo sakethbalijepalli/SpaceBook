@@ -6,6 +6,11 @@ import { usersApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import type { UpdateProfileRequest } from '@/types';
 
+/**
+ * Fetches the current user's profile.
+ *
+ * @returns An object containing the profile data and the current loading and error state.
+ */
 export function useProfile() {
   const { data, isLoading, isError } = useQuery({
     queryKey: queryKeys.users.me(),
@@ -18,6 +23,11 @@ export function useProfile() {
   return { profile: data, isLoading, isError };
 }
 
+/**
+ * Submits changes to the current user's profile and refreshes cached profile data on success.
+ *
+ * @returns The mutation result object returned by React Query.
+ */
 export function useUpdateProfile() {
   const qc = useQueryClient();
   const setUser = useAuthStore(s => s.setUser);

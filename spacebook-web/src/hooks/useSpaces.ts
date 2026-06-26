@@ -70,7 +70,10 @@ export function useSpaceAvailability(id: string, date: string) {
 // ─── Reviews ─────────────────────────────────────────────────
 
 /**
- * Fetches reviews for a space.
+ * Fetches the reviews for a space.
+ *
+ * @param id - The space identifier
+ * @returns The paginated reviews for the space
  */
 export function useSpaceReviews(id: string) {
   return useQuery({
@@ -101,7 +104,9 @@ export function useMySpaces() {
 }
 
 /**
- * Creates a new space listing. Invalidates the host's space list on success.
+ * Creates a space listing.
+ *
+ * Invalidates the authenticated host's space list after a successful mutation.
  */
 export function useCreateSpace() {
   const queryClient = useQueryClient();
@@ -116,8 +121,9 @@ export function useCreateSpace() {
 }
 
 /**
- * Updates an existing host listing. Invalidates the host's space list and the
- * edited space's detail entry so both reflect the change.
+ * Updates a host listing.
+ *
+ * @param id - The listing ID to update
  */
 export function useUpdateSpace(id: string) {
   const queryClient = useQueryClient();
@@ -133,8 +139,9 @@ export function useUpdateSpace(id: string) {
 }
 
 /**
- * Deactivates (soft-deletes) a host listing. Invalidates the host's space list,
- * from which the deactivated listing then drops out.
+ * Deactivates a host listing.
+ *
+ * @returns The mutation used to deactivate a space listing.
  */
 export function useDeactivateSpace() {
   const queryClient = useQueryClient();
@@ -151,8 +158,10 @@ export function useDeactivateSpace() {
 // ─── Reviews ─────────────────────────────────────────────────
 
 /**
- * Submits a review for a completed/confirmed booking. On success, invalidates
- * the space's reviews list and detail (its average rating just changed).
+ * Creates a review for a space.
+ *
+ * @param spaceId - The space whose review data is refreshed after submission.
+ * @returns A mutation for submitting a review.
  */
 export function useCreateReview(spaceId: string) {
   const queryClient = useQueryClient();

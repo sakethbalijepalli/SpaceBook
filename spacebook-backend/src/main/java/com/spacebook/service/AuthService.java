@@ -22,12 +22,23 @@ public class AuthService {
     private final FirebaseAuthWrapper firebaseAuthWrapper;
     private final JwtTokenProvider jwtTokenProvider;
 
+    /**
+     * Creates an authentication service with the required dependencies.
+     */
     public AuthService(UserRepository userRepository, FirebaseAuthWrapper firebaseAuthWrapper, JwtTokenProvider jwtTokenProvider) {
         this.userRepository = userRepository;
         this.firebaseAuthWrapper = firebaseAuthWrapper;
         this.jwtTokenProvider = jwtTokenProvider;
     }
 
+    /**
+     * Verifies a Firebase ID token and returns an authentication response for the associated user.
+     *
+     * @param firebaseIdToken the Firebase ID token to verify
+     * @param fullName the name to use when creating a new user
+     * @return the authentication response containing the access token, user details, expiration time, and new-user flag
+     * @throws IllegalArgumentException if the token is invalid, expired, or does not contain a phone number
+     */
     @Transactional
     public AuthResponse verifyFirebaseToken(String firebaseIdToken, String fullName) {
         FirebaseToken decoded;

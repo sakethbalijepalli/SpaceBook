@@ -16,12 +16,23 @@ import {
 } from '@/lib/utils';
 import { ChevronLeft, Calendar, Clock, MapPin, CreditCard, ExternalLink } from 'lucide-react';
 
+/**
+ * Formats an ISO timestamp as a localized time string.
+ *
+ * @param iso - The ISO timestamp to format
+ * @returns The time formatted for the `en-IN` locale with numeric hour, two-digit minute, and 12-hour clock
+ */
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-IN', {
     hour: 'numeric', minute: '2-digit', hour12: true,
   });
 }
 
+/**
+ * Displays booking details, review actions, and cancellation controls for the current booking.
+ *
+ * @returns The booking detail page content, or a loading, not-found, or access-error state.
+ */
 export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [confirmingCancel, setConfirmingCancel] = useState(false);

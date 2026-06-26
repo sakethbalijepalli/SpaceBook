@@ -29,6 +29,13 @@ const amenityIcons: Record<string, React.ReactNode> = {
   'Dynamic Mics': <Mic className="w-4 h-4" />,
 };
 
+/**
+ * Renders the space details page and booking flow.
+ *
+ * Shows space information, reviews, available time slots, and initiates booking checkout for the selected date.
+ *
+ * @returns The space detail page UI.
+ */
 export default function SpaceDetailPage() {
   const params = useParams();
   const router = useRouter();

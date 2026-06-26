@@ -22,6 +22,12 @@ const profileSchema = z.object({
 });
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
+/**
+ * Renders the profile settings page.
+ *
+ * Shows the current profile, allows updating the user's full name and email, and displays
+ * form errors or a success message after saving.
+ */
 export default function ProfilePage() {
   const { profile, isLoading } = useProfile();
   const updateProfile = useUpdateProfile();

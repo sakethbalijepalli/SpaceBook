@@ -7,6 +7,11 @@ import AuthGuard from '@/components/layout/AuthGuard';
 import ListingWizard from '@/components/host/ListingWizard';
 import { useCreateSpace } from '@/hooks/useSpaces';
 
+/**
+ * Renders the host create-listing page.
+ *
+ * @returns The create listing page content.
+ */
 export default function CreateListingPage() {
   const router = useRouter();
   const createSpace = useCreateSpace();

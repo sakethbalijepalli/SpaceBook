@@ -12,15 +12,33 @@ public class UserService {
 
     private final UserRepository userRepository;
 
+    /**
+     * Creates a user service with the given repository.
+     *
+     * @param userRepository the repository used to persist user data
+     */
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
+    /**
+     * Builds the profile view for the given user.
+     *
+     * @param  user the user to convert
+     * @return      the user's profile data
+     */
     @Transactional(readOnly = true)
     public UserDto getProfile(User user) {
         return toDto(user);
     }
 
+    /**
+     * Updates a user's profile information and returns the saved profile.
+     *
+     * @param user    the user to update
+     * @param request the new profile values
+     * @return the updated user profile
+     */
     @Transactional
     public UserDto updateProfile(User user, UpdateProfileRequest request) {
         user.setFullName(request.fullName());
@@ -29,6 +47,12 @@ public class UserService {
         return toDto(saved);
     }
 
+    /**
+     * Builds a {@link UserDto} from a {@link User}.
+     *
+     * @param user the source user
+     * @return the populated user profile DTO
+     */
     private UserDto toDto(User user) {
         return UserDto.builder()
                 .id(user.getId())

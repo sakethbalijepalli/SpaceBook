@@ -27,6 +27,12 @@ interface AuthGuardProps {
   role?: UserRole;
 }
 
+/**
+ * Protects a route by requiring authentication and, optionally, a matching user role.
+ *
+ * @param children - Content to render when access is granted
+ * @param role - Required user role for access
+ */
 export default function AuthGuard({ children, role }: AuthGuardProps) {
   const router = useRouter();
   // `isHydrated` is owned by the Zustand store and flipped true inside hydrate(),

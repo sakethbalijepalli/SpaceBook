@@ -7,6 +7,11 @@ import { cn } from '@/lib/utils';
 import { Menu, X, Search, User } from 'lucide-react';
 import Button from '@/components/ui/Button';
 
+/**
+ * Renders the main site navigation bar.
+ *
+ * @returns The navigation bar markup.
+ */
 export default function Navbar() {
   const { isAuthenticated, user, logout, hydrate } = useAuthStore();
   const [mobileOpen, setMobileOpen] = useState(false);
