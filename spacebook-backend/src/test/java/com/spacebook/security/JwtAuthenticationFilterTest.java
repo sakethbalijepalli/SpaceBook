@@ -134,4 +134,37 @@ class JwtAuthenticationFilterTest {
         assertEquals(403, response.getStatus());
         assertNull(chain.getRequest());
     }
+
+    @Test
+    void cookieAuth_stateChanging_allowedReferer_authenticates() throws Exception {
+        // No Origin header, but a Referer whose origin is allowed -> derived origin passes.
+        stubValidToken();
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bookings");
+        request.setCookies(new Cookie("sb_access_token", TOKEN));
+        request.addHeader("Referer", ALLOWED_ORIGIN + "/spaces/123");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        filter().doFilter(request, response, chain);
+
+        assertEquals(200, response.getStatus());
+        assertNotNull(chain.getRequest());
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
+    void cookieAuth_stateChanging_disallowedReferer_isForbidden() throws Exception {
+        // No Origin header; the Referer's origin is not allowed -> rejected.
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/bookings");
+        request.setCookies(new Cookie("sb_access_token", TOKEN));
+        request.addHeader("Referer", "https://evil.com/attack");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        filter().doFilter(request, response, chain);
+
+        assertEquals(403, response.getStatus());
+        assertNull(chain.getRequest());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
 }

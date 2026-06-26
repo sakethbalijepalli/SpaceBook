@@ -24,14 +24,6 @@ import java.util.UUID;
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     /**
- * Finds a booking by its Razorpay order ID.
- *
- * @param razorpayOrderId the Razorpay order ID
- * @return the matching booking, if present
- */
-Optional<Booking> findByRazorpayOrderId(String razorpayOrderId);
-
-    /**
      * Finds a booking by its Razorpay order ID, acquiring a pessimistic write lock.
      *
      * <p>Used by webhook processing so the status check and confirmation happen atomically:

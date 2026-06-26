@@ -171,9 +171,10 @@ public class BookingService {
 
         boolean isGuest = booking.getGuest().getId().equals(user.getId());
         boolean isHost = booking.getSpace().getHost().getId().equals(user.getId());
-        boolean isAdmin = user.getRole() == UserRole.ADMIN;
 
-        if (!isGuest && !isHost && !isAdmin) {
+        // Admins are intentionally not permitted on this path: there is no CANCELLED_ADMIN status
+        // yet, so an admin cancellation would be mislabeled as host-cancelled (see OQ-002, item 5).
+        if (!isGuest && !isHost) {
             throw new IllegalStateException("You do not have permission to cancel this booking");
         }
 
