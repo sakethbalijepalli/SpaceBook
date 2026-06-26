@@ -145,6 +145,14 @@ export default function Navbar() {
                 >
                   My Bookings
                 </Link>
+                <Link
+                  href="/profile"
+                  className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <User className="w-4 h-4 text-violet-600" />
+                  <span>Profile</span>
+                </Link>
                 <button
                   className="block w-full text-left px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-sm"
                   onClick={() => { logout(); setMobileOpen(false); }}

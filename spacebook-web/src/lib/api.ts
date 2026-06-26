@@ -252,8 +252,9 @@ export const spacesApi = {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 500));
       const now = new Date().toISOString();
+      const id = `s-${Date.now()}`;
       const space: Space = {
-        id: `s-${Date.now()}`,
+        id,
         hostId: 'mock-user-1',
         title: payload.title,
         description: payload.description,
@@ -271,7 +272,10 @@ export const spacesApi = {
         isApproved: false,
         coverPhotoUrl: null,
         photos: [],
-        availabilityWindows: [],
+        availabilityWindows: payload.availabilityWindows.map((w, i) => ({
+          id: `${id}-aw-${i}`, spaceId: id,
+          dayOfWeek: w.dayOfWeek, openTime: w.openTime, closeTime: w.closeTime,
+        })),
         averageRating: null,
         reviewCount: 0,
         host: null,
@@ -360,11 +364,12 @@ export const reviewsApi = {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
       const now = new Date().toISOString();
+      const booking = MOCK_BOOKINGS.find(b => b.id === payload.bookingId);
       const review: Review = {
         id: `r-${Date.now()}`,
         bookingId: payload.bookingId,
         guestId: 'mock-user-1',
-        spaceId: MOCK_SPACES[0].id,
+        spaceId: booking?.spaceId ?? MOCK_SPACES[0].id,
         rating: payload.rating,
         comment: payload.comment,
         guest: { id: 'mock-user-1', fullName: 'Mock User', avatarUrl: null },
@@ -540,6 +545,7 @@ export const usersApi = {
         email: payload.email ?? current.email,
         updatedAt: new Date().toISOString(),
       };
+      if (typeof window !== 'undefined') localStorage.setItem('sb_user', JSON.stringify(updated));
       return mockResponse(updated);
     }
     return fetchApi('/api/v1/users/me', {

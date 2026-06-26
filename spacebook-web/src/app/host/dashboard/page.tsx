@@ -12,7 +12,7 @@ import { useMySpaces } from '@/hooks/useSpaces';
 import { formatINR } from '@/lib/utils';
 import {
   Calendar, DollarSign, Building2,
-  Plus, TrendingUp,
+  Plus,
 } from 'lucide-react';
 
 /**
@@ -27,7 +27,10 @@ export default function HostDashboard() {
   const bookings = bookingsData?.items ?? [];
   const spaces = spacesData?.items ?? [];
 
-  const totalRevenue = bookings.reduce((sum, b) => sum + b.hostPayout, 0);
+  const revenueBookings = bookings.filter(
+    b => b.status === 'confirmed' || b.status === 'completed',
+  );
+  const totalRevenue = revenueBookings.reduce((sum, b) => sum + b.hostPayout, 0);
   const confirmedBookings = bookings.filter(b => b.status === 'confirmed').length;
   const activeListings = spaces.filter(s => s.isActive).length;
 
@@ -69,11 +72,9 @@ export default function HostDashboard() {
               <p className="font-mono text-2xl font-semibold text-gray-900">
                 {formatINR(totalRevenue)}
               </p>
-              <div className="flex items-center mt-2 text-xs text-green-600">
-                <TrendingUp className="w-3 h-3 mr-1" />
-                <span className="font-mono font-medium">+12%</span>
-                <span className="text-gray-400 ml-1">from last month</span>
-              </div>
+              <p className="text-xs text-gray-400 mt-2">
+                from <span className="font-mono font-medium text-gray-600">{revenueBookings.length}</span> confirmed &amp; completed bookings
+              </p>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-sm p-5">

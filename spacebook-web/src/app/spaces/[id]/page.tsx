@@ -174,6 +174,7 @@ export default function SpaceDetailPage() {
           if (confirmRes.success) {
             router.push(`/bookings/${bookingId}`);
           } else {
+            setIsBooking(false);
             alert('Payment confirmation failed. Please contact support.');
           }
         },

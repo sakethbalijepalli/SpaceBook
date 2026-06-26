@@ -77,7 +77,7 @@ export default function HostBookingsList() {
                   {booking.guest?.fullName || 'Guest'}
                 </p>
                 <p className="text-xs text-gray-500">
-                  {booking.space?.title} · {formatDate(booking.startTime)}
+                  {booking.space?.title ?? 'Unknown space'} · {formatDate(booking.startTime)}
                 </p>
               </div>
 

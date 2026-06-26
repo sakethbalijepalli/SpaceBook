@@ -112,7 +112,11 @@ export function useCreateSpace() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: CreateSpaceRequest) => spacesApi.create(payload),
+    mutationFn: async (payload: CreateSpaceRequest) => {
+      const res = await spacesApi.create(payload);
+      if (!res.success) throw new Error(res.error?.message ?? 'Could not create listing');
+      return res;
+    },
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.mine() });
@@ -129,7 +133,11 @@ export function useUpdateSpace(id: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: CreateSpaceRequest) => spacesApi.update(id, payload),
+    mutationFn: async (payload: CreateSpaceRequest) => {
+      const res = await spacesApi.update(id, payload);
+      if (!res.success) throw new Error(res.error?.message ?? 'Could not update listing');
+      return res;
+    },
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.mine() });
@@ -147,7 +155,11 @@ export function useDeactivateSpace() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => spacesApi.remove(id),
+    mutationFn: async (id: string) => {
+      const res = await spacesApi.remove(id);
+      if (!res.success) throw new Error(res.error?.message ?? 'Could not deactivate listing');
+      return res;
+    },
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.mine() });
@@ -167,7 +179,11 @@ export function useCreateReview(spaceId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: CreateReviewRequest) => reviewsApi.create(payload),
+    mutationFn: async (payload: CreateReviewRequest) => {
+      const res = await reviewsApi.create(payload);
+      if (!res.success) throw new Error(res.error?.message ?? 'Could not submit review');
+      return res;
+    },
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spaces.reviews(spaceId) });

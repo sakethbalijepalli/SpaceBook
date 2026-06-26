@@ -27,6 +27,8 @@ public interface SpaceRepository extends JpaRepository<Space, UUID> {
 
     List<Space> findByHostIdAndActiveTrue(UUID hostId);
 
+    List<Space> findByHostId(UUID hostId);
+
     @Query("SELECT s FROM Space s WHERE s.active = true " +
            "AND (:city IS NULL OR s.city = :city) " +
            "AND (:category IS NULL OR s.category = :category) " +

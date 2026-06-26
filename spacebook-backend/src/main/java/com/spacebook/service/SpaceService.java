@@ -197,14 +197,14 @@ public class SpaceService {
     }
 
     /**
-     * Retrieves all active spaces for a host.
+     * Retrieves all spaces for a host, including inactive listings.
      *
-     * @param host the host whose active spaces to return
-     * @return a paginated response containing the host's active spaces
+     * @param host the host whose spaces to return
+     * @return a paginated response containing all of the host's spaces
      */
     @Transactional(readOnly = true)
     public PaginatedResponse<SpaceDto> getHostSpaces(User host) {
-        List<SpaceDto> dtos = spaceRepository.findByHostIdAndActiveTrue(host.getId())
+        List<SpaceDto> dtos = spaceRepository.findByHostId(host.getId())
                 .stream().map(this::convertToDto).collect(Collectors.toList());
         return PaginatedResponse.<SpaceDto>builder()
                 .items(dtos).cursor(null).hasMore(false).build();

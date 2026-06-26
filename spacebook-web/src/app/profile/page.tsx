@@ -29,7 +29,7 @@ type ProfileFormValues = z.infer<typeof profileSchema>;
  * form errors or a success message after saving.
  */
 export default function ProfilePage() {
-  const { profile, isLoading } = useProfile();
+  const { profile, isLoading, isError } = useProfile();
   const updateProfile = useUpdateProfile();
   const [saved, setSaved] = useState(false);
 
@@ -83,6 +83,23 @@ export default function ProfilePage() {
                 <div className="h-10 skeleton rounded-sm" />
                 <div className="h-10 skeleton rounded-sm" />
                 <div className="h-10 skeleton rounded-sm" />
+              </div>
+            ) : isError ? (
+              <div className="text-center py-4">
+                <h2 className="font-display text-lg font-bold text-gray-900">
+                  Couldn’t load your profile
+                </h2>
+                <p className="text-sm text-gray-500 mt-2">
+                  Something went wrong while fetching your details. Please try again.
+                </p>
+                <Button
+                  variant="outline"
+                  size="md"
+                  className="mt-4"
+                  onClick={() => window.location.reload()}
+                >
+                  Retry
+                </Button>
               </div>
             ) : (
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>

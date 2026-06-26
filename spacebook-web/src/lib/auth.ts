@@ -40,7 +40,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     if (typeof window === 'undefined') return;
     const userJson = localStorage.getItem('sb_user');
     if (!userJson) {
-      set({ isHydrated: true });
+      set({ user: null, isAuthenticated: false, isHydrated: true });
       return;
     }
 
@@ -50,7 +50,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     if (!expiry || Date.now() >= expiry) {
       localStorage.removeItem('sb_user');
       localStorage.removeItem(SESSION_EXPIRY_KEY);
-      set({ isHydrated: true });
+      set({ user: null, isAuthenticated: false, isHydrated: true });
       return;
     }
 
@@ -60,7 +60,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     } catch {
       localStorage.removeItem('sb_user');
       localStorage.removeItem(SESSION_EXPIRY_KEY);
-      set({ isHydrated: true });
+      set({ user: null, isAuthenticated: false, isHydrated: true });
     }
   },
 
@@ -102,7 +102,10 @@ export const useAuthStore = create<AuthStore>((set) => ({
         // No real Firebase session in mock mode; the API layer returns a mock user.
         idToken = 'mock-firebase-id-token';
       } else {
-        if (!confirmationResult) throw new Error('No OTP session — call sendOtp first');
+        if (!confirmationResult) {
+          set({ isLoading: false });
+          return { ok: false, errorCode: 'auth/session-expired' };
+        }
         const credential = await confirmationResult.confirm(otp);
         idToken = await credential.user.getIdToken();
       }

@@ -10,7 +10,7 @@ import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import ReviewForm from '@/components/reviews/ReviewForm';
 import { useBooking, useCancelBooking } from '@/hooks/useBookings';
-import { CATEGORY_LABELS } from '@/types';
+import { CATEGORY_LABELS, CITY_LABELS } from '@/types';
 import {
   formatINR, formatDate, formatDuration, getCategoryEmoji,
 } from '@/lib/utils';
@@ -117,7 +117,7 @@ export default function BookingDetailPage() {
                   </p>
                   {booking.space?.city && (
                     <p className="flex items-center gap-1 text-xs text-gray-500 mt-0.5">
-                      <MapPin className="w-3 h-3" />{booking.space.city}
+                      <MapPin className="w-3 h-3" />{CITY_LABELS[booking.space.city]}
                     </p>
                   )}
                 </div>

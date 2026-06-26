@@ -37,6 +37,8 @@ class NotificationServiceTest {
 
     @BeforeEach
     void setUp() {
+        when(restTemplateBuilder.setConnectTimeout(any())).thenReturn(restTemplateBuilder);
+        when(restTemplateBuilder.setReadTimeout(any())).thenReturn(restTemplateBuilder);
         when(restTemplateBuilder.build()).thenReturn(restTemplate);
         service = new NotificationService(restTemplateBuilder, RESEND_KEY, FROM);
     }

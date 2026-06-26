@@ -120,7 +120,7 @@ class SpaceServiceTest {
 
     @Test
     void getHostSpaces_returnsHostOwnedSpaces() {
-        when(spaceRepository.findByHostIdAndActiveTrue(host.getId())).thenReturn(List.of(space));
+        when(spaceRepository.findByHostId(host.getId())).thenReturn(List.of(space));
         when(availabilityWindowRepository.findBySpaceId(spaceId)).thenReturn(Collections.emptyList());
 
         PaginatedResponse<SpaceDto> res = spaceService.getHostSpaces(host);

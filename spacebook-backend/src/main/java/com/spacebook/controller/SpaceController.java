@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -66,15 +67,16 @@ public class SpaceController {
      * Returns the authenticated host's spaces.
      *
      * @param userPrincipal the authenticated user principal
-     * @return a response containing the host's paginated spaces, or a 401 response if no principal is present
+     * @return a response containing the host's paginated spaces, or a 401 response if no principal
+     *         is present or the principal references a user that no longer exists
      */
     @GetMapping("/mine")
     public ResponseEntity<ApiResponse<PaginatedResponse<SpaceDto>>> getMySpaces(
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         if (userPrincipal == null) return ResponseEntity.status(401).build();
-        User host = userRepository.findById(userPrincipal.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Host user not found"));
-        return ResponseEntity.ok(ApiResponse.ok(spaceService.getHostSpaces(host)));
+        Optional<User> host = userRepository.findById(userPrincipal.getId());
+        if (host.isEmpty()) return ResponseEntity.status(401).build();
+        return ResponseEntity.ok(ApiResponse.ok(spaceService.getHostSpaces(host.get())));
     }
 
     /**

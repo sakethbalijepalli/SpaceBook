@@ -13,7 +13,9 @@ import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.HtmlUtils;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -38,7 +40,10 @@ public class NotificationService {
             RestTemplateBuilder restTemplateBuilder,
             @Value("${spacebook.resend.api-key:}") String resendApiKey,
             @Value("${spacebook.resend.from-address:SpaceBook India <noreply@spacebook.in>}") String fromAddress) {
-        this.restTemplate = restTemplateBuilder.build();
+        this.restTemplate = restTemplateBuilder
+                .setConnectTimeout(Duration.ofSeconds(5))
+                .setReadTimeout(Duration.ofSeconds(10))
+                .build();
         this.resendApiKey = resendApiKey;
         this.fromAddress = fromAddress;
     }
@@ -99,11 +104,11 @@ public class NotificationService {
      */
     void sendEmail(String to, String recipientName, String subject, String html) {
         if (to == null || to.isBlank()) {
-            log.debug("Skipping email to {} — no email address on record", recipientName);
+            log.debug("Skipping email — no email address on record for recipient");
             return;
         }
         if (resendApiKey.isBlank()) {
-            log.info("[EMAIL-STUB] To: {} | Subject: {}", to, subject);
+            log.info("[EMAIL-STUB] To: {}", maskEmail(to));
             return;
         }
         try {
@@ -117,9 +122,9 @@ public class NotificationService {
                     "html", html
             );
             restTemplate.exchange(RESEND_URL, HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
-            log.info("Email sent to {} | Subject: {}", to, subject);
+            log.info("Email sent to {}", maskEmail(to));
         } catch (Exception e) {
-            log.error("Failed to send email to {}: {}", to, e.getMessage());
+            log.error("Failed to send email to {}: {}", maskEmail(to), e.getMessage());
         }
     }
 
@@ -127,7 +132,39 @@ public class NotificationService {
      * Logs an SMS notification.
      */
     void sendSms(String phone, String message) {
-        log.info("[SMS-STUB] To: {} | Message: {}", phone, message);
+        log.info("[SMS-STUB] To: {}", maskPhone(phone));
+    }
+
+    /**
+     * Masks an email address for logging, keeping only the first character of the
+     * local part and the domain (e.g. {@code j***@example.com}).
+     *
+     * @param email the email address to mask
+     * @return the masked email, or {@code "***"} if it is missing or malformed
+     */
+    private static String maskEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return "***";
+        }
+        int at = email.indexOf('@');
+        if (at <= 0) {
+            return "***";
+        }
+        return email.charAt(0) + "***" + email.substring(at);
+    }
+
+    /**
+     * Masks a phone number for logging, keeping only the last four digits
+     * (e.g. {@code ******7890}).
+     *
+     * @param phone the phone number to mask
+     * @return the masked phone number, or {@code "***"} if it is missing or too short
+     */
+    private static String maskPhone(String phone) {
+        if (phone == null || phone.length() < 4) {
+            return "***";
+        }
+        return "******" + phone.substring(phone.length() - 4);
     }
 
     /**
@@ -148,8 +185,8 @@ public class NotificationService {
      * @return the HTML content for the confirmation email
      */
     private static String guestConfirmationHtml(BookingNotificationContext ctx, String amount) {
-        return "<p>Hi " + ctx.guestName() + ",</p>"
-                + "<p>Your booking at <strong>" + ctx.spaceName() + "</strong> is confirmed.</p>"
+        return "<p>Hi " + HtmlUtils.htmlEscape(ctx.guestName()) + ",</p>"
+                + "<p>Your booking at <strong>" + HtmlUtils.htmlEscape(ctx.spaceName()) + "</strong> is confirmed.</p>"
                 + "<ul>"
                 + "<li><strong>Date:</strong> " + ctx.bookingDate() + "</li>"
                 + "<li><strong>Time:</strong> " + ctx.startTime() + " – " + ctx.endTime() + "</li>"
@@ -167,10 +204,11 @@ public class NotificationService {
      * @return the generated HTML content
      */
     private static String hostNewBookingHtml(BookingNotificationContext ctx, String amount) {
-        return "<p>Hi " + ctx.hostName() + ",</p>"
-                + "<p>You have a new confirmed booking at <strong>" + ctx.spaceName() + "</strong>.</p>"
+        return "<p>Hi " + HtmlUtils.htmlEscape(ctx.hostName()) + ",</p>"
+                + "<p>You have a new confirmed booking at <strong>" + HtmlUtils.htmlEscape(ctx.spaceName()) + "</strong>.</p>"
                 + "<ul>"
-                + "<li><strong>Guest:</strong> " + ctx.guestName() + " (" + ctx.guestPhone() + ")</li>"
+                + "<li><strong>Guest:</strong> " + HtmlUtils.htmlEscape(ctx.guestName())
+                + " (" + HtmlUtils.htmlEscape(ctx.guestPhone()) + ")</li>"
                 + "<li><strong>Date:</strong> " + ctx.bookingDate() + "</li>"
                 + "<li><strong>Time:</strong> " + ctx.startTime() + " – " + ctx.endTime() + "</li>"
                 + "<li><strong>Booking total:</strong> " + amount + " (your payout after platform fee is shown in your dashboard)</li>"
@@ -187,7 +225,7 @@ public class NotificationService {
      */
     private static String cancellationHtml(BookingNotificationContext ctx, String byWhom) {
         return "<p>Hi,</p>"
-                + "<p>The booking at <strong>" + ctx.spaceName() + "</strong> on " + ctx.bookingDate()
+                + "<p>The booking at <strong>" + HtmlUtils.htmlEscape(ctx.spaceName()) + "</strong> on " + ctx.bookingDate()
                 + " (" + ctx.startTime() + " – " + ctx.endTime() + ") has been cancelled by the " + byWhom + ".</p>"
                 + "<p>If you have any questions, please contact our support team.</p>"
                 + "<p>— The SpaceBook Team</p>";

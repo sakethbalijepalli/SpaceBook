@@ -26,9 +26,11 @@ const listingSchema = z.object({
   amenities: z.array(z.string()),
   rules: z.string().nullable(),
   availabilityWindows: z.array(z.object({
-    dayOfWeek: z.number(),
+    dayOfWeek: z.number().int().min(0).max(6),
     openTime: z.string(),
     closeTime: z.string(),
+  }).refine(({ openTime, closeTime }) => closeTime > openTime, {
+    message: 'Close time must be after open time',
   })),
 });
 

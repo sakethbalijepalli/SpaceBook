@@ -120,8 +120,11 @@ export function useDeclineBooking() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      bookingsApi.cancel(id, reason),
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const res = await bookingsApi.cancel(id, reason);
+      if (!res.success) throw new Error(res.error?.message ?? 'Could not decline booking');
+      return res;
+    },
 
     onMutate: async ({ id }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.bookings.hostAll() });

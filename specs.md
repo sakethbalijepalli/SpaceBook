@@ -471,22 +471,31 @@ These rules apply across every layer — frontend, backend, database, and infras
 - **Cookie `SameSite`**: `Strict` for same-site local dev; when the web app and API are on different sites (Vercel + Railway/Render), set `COOKIE_SAME_SITE=None` so the browser sends the cookie on cross-site `fetch` calls (the backend forces `Secure` whenever `SameSite=None`, since browsers reject `None` without it)
 - JWT access token is never returned in the response body — it lives only in the cookie
 - Role checks are enforced at the API Gateway AND again at the service layer — never rely on a single enforcement point
-- Every API route and data-fetching function must verify the user's session and role at the top of its handler, before executing any business logic
+- Every authenticated or role-gated API route and data-fetching function must verify the user's session and role at the top of its handler, before executing any business logic; public/guest browse and search endpoints (e.g. `GET /spaces`) stay accessible without a session
 - Admin endpoints live on a separate internal path (`/internal/admin/`) not reachable via the public gateway
 ### 7.2 Row-level security (RLS)
 Lock down the database so application-layer bugs cannot leak other users' data:
 - Enable PostgreSQL Row-Level Security on all user-data tables: `users`, `spaces`, `bookings`, `reviews`
-- Supabase RLS policies — enforce at database level, not just application level:
+- RLS policies — enforce at database level, not just application level. Identity comes from the backend-issued JWT, not Supabase: the app sets the `app.current_user_id` GUC per request from the verified JWT claim (e.g. `SET LOCAL app.current_user_id = '<uuid>'`), and policies read it via `current_setting('app.current_user_id')::uuid`:
 ```sql
 -- Hosts can only read/update their own spaces
 CREATE POLICY "hosts_own_spaces" ON spaces
-  USING (host_id = auth.uid());
+  USING (host_id = current_setting('app.current_user_id')::uuid);
 -- Guests can only read their own bookings
 CREATE POLICY "guests_own_bookings" ON bookings
-  USING (guest_id = auth.uid());
+  USING (guest_id = current_setting('app.current_user_id')::uuid);
 -- Reviews: guests can only insert reviews for their own completed bookings
 CREATE POLICY "guests_own_reviews" ON reviews
-  USING (guest_id = auth.uid());
+  FOR INSERT
+  WITH CHECK (
+    guest_id = current_setting('app.current_user_id')::uuid
+    AND EXISTS (
+      SELECT 1 FROM bookings b
+      WHERE b.id = booking_id
+        AND b.guest_id = current_setting('app.current_user_id')::uuid
+        AND b.status = 'completed'
+    )
+  );
 ```
 - Application queries must also use `WHERE host_id = :currentUserId` or `WHERE guest_id = :currentUserId` — never trust a client-supplied ID without server-side verification
 - Database app role has `SELECT, INSERT, UPDATE` on required tables only — no `DROP`, `TRUNCATE`, or schema modification rights

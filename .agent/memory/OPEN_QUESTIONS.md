@@ -32,7 +32,7 @@
 3. **Admin endpoints (HIGH risk — admin-only):**
    - `GET /admin/spaces/pending` — list spaces awaiting approval (`isActive = true AND isApproved = false`)
    - `PUT /admin/spaces/{id}/approve` — set `isApproved = true`
-   - `GET /admin/audit-log` — (if audit log table exists; currently absent from schema)
+   - `GET /admin/audit-log` — reads the `audit_log` table (defined in specs.md, append-only)
 4. **Frontend:** Admin dashboard at `/admin` (new page, new AuthGuard role check for `admin`)
 5. **Role enforcement:** Spring Security must reject non-admin callers at the `@PreAuthorize("hasRole('admin')")` level (currently all auth'd requests hit `.anyRequest().authenticated()` — role checks must be added)
 

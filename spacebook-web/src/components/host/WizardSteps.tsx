@@ -4,7 +4,7 @@ import Input from '@/components/ui/Input';
 import { CITY_LABELS, CATEGORY_LABELS } from '@/types';
 import type { City, SpaceCategory } from '@/types';
 import { cn } from '@/lib/utils';
-import { Upload, Clock } from 'lucide-react';
+import { ImageOff, Clock } from 'lucide-react';
 import {
   cities, categories, defaultAmenities, days,
   type ListingFormValues, type UpdateField,
@@ -87,10 +87,9 @@ export function DetailsStep({
       </div>
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">Photos</label>
-        <div className="border-2 border-dashed border-gray-200 rounded-sm p-8 text-center hover:border-violet-300 transition-colors cursor-pointer">
-          <Upload className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-          <p className="text-sm text-gray-500">Click to upload or drag and drop</p>
-          <p className="text-xs text-gray-400 mt-1">JPEG, PNG up to 5MB each · Max 10 photos</p>
+        <div className="border-2 border-dashed border-gray-100 rounded-sm p-8 text-center bg-gray-50">
+          <ImageOff className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+          <p className="text-sm text-gray-400">Photo upload coming soon</p>
         </div>
       </div>
       <div>

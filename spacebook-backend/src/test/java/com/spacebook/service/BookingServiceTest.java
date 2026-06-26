@@ -252,6 +252,7 @@ class BookingServiceTest {
             assertEquals("Plans changed", b.getCancellationReason());
             return true;
         }));
+        verify(notificationService).notifyBookingCancelled(any());
     }
 
     @Test
@@ -276,6 +277,7 @@ class BookingServiceTest {
             assertEquals("Studio maintenance", b.getCancellationReason());
             return true;
         }));
+        verify(notificationService).notifyBookingCancelled(any());
     }
 
     @Test
@@ -293,6 +295,7 @@ class BookingServiceTest {
 
         assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(bookingId, "Hacker try", stranger));
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(notificationService, never()).notifyBookingCancelled(any());
     }
 
     @Test
@@ -308,6 +311,7 @@ class BookingServiceTest {
 
         assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(bookingId, "Cannot cancel completed", guest));
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(notificationService, never()).notifyBookingCancelled(any());
     }
 
     @Test
