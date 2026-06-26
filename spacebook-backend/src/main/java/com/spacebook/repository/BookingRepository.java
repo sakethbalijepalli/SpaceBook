@@ -18,11 +18,28 @@ import java.util.UUID;
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
-    Optional<Booking> findByRazorpayOrderId(String razorpayOrderId);
+    /**
+ * Finds a booking by its Razorpay order ID.
+ *
+ * @param razorpayOrderId the Razorpay order ID
+ * @return the matching booking, if present
+ */
+Optional<Booking> findByRazorpayOrderId(String razorpayOrderId);
 
-    Page<Booking> findByGuestIdOrderByCreatedAtDesc(UUID guestId, Pageable pageable);
+    /**
+ * Retrieves bookings for a guest ordered by creation time in descending order.
+ *
+ * @param guestId  the guest identifier
+ * @return         a page of bookings for the specified guest, ordered by most recent first
+ */
+Page<Booking> findByGuestIdOrderByCreatedAtDesc(UUID guestId, Pageable pageable);
 
-    Page<Booking> findBySpaceHostIdOrderByCreatedAtDesc(UUID hostId, Pageable pageable);
+    /**
+ * Retrieves bookings for a host ordered by creation time.
+ *
+ * @return a page of bookings for the specified host, sorted by {@code createdAt} in descending order
+ */
+Page<Booking> findBySpaceHostIdOrderByCreatedAtDesc(UUID hostId, Pageable pageable);
 
     List<Booking> findBySpaceIdAndBookingDate(UUID spaceId, LocalDate date);
 

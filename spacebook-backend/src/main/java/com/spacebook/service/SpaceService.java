@@ -159,6 +159,14 @@ public class SpaceService {
         return convertToDto(savedSpace);
     }
 
+    /**
+     * Updates a space listing and replaces its availability windows.
+     *
+     * @param id   the space identifier
+     * @param dto  the updated space details
+     * @param host the user performing the update
+     * @return the updated space
+     */
     @Transactional
     public SpaceDto updateSpace(UUID id, SpaceDto dto, User host) {
         Space space = spaceRepository.findById(id)
@@ -188,6 +196,12 @@ public class SpaceService {
         return convertToDto(savedSpace);
     }
 
+    /**
+     * Retrieves all active spaces for a host.
+     *
+     * @param host the host whose active spaces to return
+     * @return a paginated response containing the host's active spaces
+     */
     @Transactional(readOnly = true)
     public PaginatedResponse<SpaceDto> getHostSpaces(User host) {
         List<SpaceDto> dtos = spaceRepository.findByHostIdAndActiveTrue(host.getId())
@@ -196,6 +210,12 @@ public class SpaceService {
                 .items(dtos).cursor(null).hasMore(false).build();
     }
 
+    /**
+     * Marks a space as inactive.
+     *
+     * @param id   the space identifier
+     * @param host the user requesting the deletion
+     */
     @Transactional
     public void deleteSpace(UUID id, User host) {
         Space space = spaceRepository.findById(id)

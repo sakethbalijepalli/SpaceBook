@@ -12,6 +12,12 @@ import { useSpaceDetail, useUpdateSpace } from '@/hooks/useSpaces';
 import { paiseToRupees } from '@/lib/utils';
 import type { Space } from '@/types';
 
+/**
+ * Converts a space into edit form values.
+ *
+ * @param space - The space to map into the listing form shape.
+ * @returns The form values for editing the space.
+ */
 function toFormValues(space: Space): ListingFormValues {
   const base = defaultListingForm();
   const availability = base.availability.map((day, i) => {
@@ -36,6 +42,11 @@ function toFormValues(space: Space): ListingFormValues {
   };
 }
 
+/**
+ * Renders the host listing edit page.
+ *
+ * Shows a loading skeleton while the listing is being fetched, an unavailable state when the listing cannot be loaded, and the edit form prefilled with the listing's current values when available.
+ */
 export default function EditListingPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();

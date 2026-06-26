@@ -12,6 +12,9 @@ import { ChevronLeft, Phone, Shield } from 'lucide-react';
 
 type Step = 'phone' | 'otp';
 
+/**
+ * Renders the phone-number login page with OTP verification.
+ */
 export default function LoginPage() {
   const router = useRouter();
   const { sendOtp, login, isLoading } = useAuthStore();

@@ -33,7 +33,12 @@ const sessionDeactivatedIds = new Set<string>();
 const sessionSpaceOverrides = new Map<string, Space>();
 
 // Resolve the current mock view of a space: an edit override wins, then a
-// session-created space, then the static seed.
+/**
+ * Resolves a mock space by ID from session overrides, session-created spaces, or seeded data.
+ *
+ * @param id - The space ID to look up
+ * @returns The matching space, or `undefined` if no match is found
+ */
 function resolveMockSpace(id: string): Space | undefined {
   return sessionSpaceOverrides.get(id)
     ?? sessionSpaces.find(s => s.id === id)
@@ -49,7 +54,15 @@ function assertSafeId(id: string): void {
   }
 }
 
-// ─── HTTP Client ────────────────────────────────────────────
+/**
+ * Sends a JSON API request and normalizes the response into an `ApiResponse`.
+ *
+ * Includes `Content-Type: application/json` by default, sends credentials, and returns a structured error response for network failures, non-2xx responses, or invalid JSON.
+ *
+ * @param path - The request path appended to the API base URL
+ * @param options - Additional request options
+ * @returns The parsed API response or a failure envelope
+ */
 
 async function fetchApi<T>(
   path: string,

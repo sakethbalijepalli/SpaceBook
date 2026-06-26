@@ -13,6 +13,12 @@ import {
 const selectClass = 'w-full border border-gray-300 rounded-sm px-3 py-2.5 text-sm font-sans focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 bg-white';
 const areaClass = 'w-full border border-gray-300 rounded-sm px-3 py-2.5 text-sm font-sans focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 resize-none';
 
+/**
+ * Collects the core listing details.
+ *
+ * @param form - The current listing form values
+ * @param update - Updates a single listing field
+ */
 export function BasicsStep({ form, update }: { form: ListingFormValues; update: UpdateField }) {
   return (
     <div className="space-y-5">
@@ -38,6 +44,13 @@ export function BasicsStep({ form, update }: { form: ListingFormValues; update: 
   );
 }
 
+/**
+ * Collects listing details, pricing, amenities, photos, and house rules.
+ *
+ * @param form - The current listing form values
+ * @param update - Updates a form field with the provided value
+ * @param toggleAmenity - Toggles an amenity in the selected amenities list
+ */
 export function DetailsStep({
   form, update, toggleAmenity,
 }: { form: ListingFormValues; update: UpdateField; toggleAmenity: (a: string) => void }) {
@@ -89,6 +102,12 @@ export function DetailsStep({
   );
 }
 
+/**
+ * Configures weekly booking availability.
+ *
+ * @param form - The current listing form values
+ * @param update - Updates a field in the listing form
+ */
 export function AvailabilityStep({ form, update }: { form: ListingFormValues; update: UpdateField }) {
   const setDay = (i: number, patch: Partial<ListingFormValues['availability'][number]>) => {
     const updated = [...form.availability];
@@ -135,6 +154,9 @@ export function AvailabilityStep({ form, update }: { form: ListingFormValues; up
   );
 }
 
+/**
+ * Shows a read-only summary of the listing details for review.
+ */
 export function ReviewStep({ form }: { form: ListingFormValues }) {
   return (
     <div className="space-y-4">
@@ -155,6 +177,13 @@ export function ReviewStep({ form }: { form: ListingFormValues }) {
   );
 }
 
+/**
+ * Renders a label and value pair with consistent styling.
+ *
+ * @param label - The label to display on the left
+ * @param value - The value to display on the right
+ * @param mono - Whether to use monospace styling for the value
+ */
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex justify-between py-2 border-b border-gray-100">

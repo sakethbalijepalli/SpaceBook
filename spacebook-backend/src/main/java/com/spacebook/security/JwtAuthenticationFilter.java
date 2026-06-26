@@ -49,6 +49,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    /**
+     * Extracts a JWT from the request header or cookies.
+     *
+     * @param request the incoming HTTP request
+     * @return the token value from the {@code Authorization} header or the {@code sb_access_token} cookie, or {@code null} if no token is present
+     */
     private String getJwtFromRequest(HttpServletRequest request) {
         String bearerToken = request.getHeader("Authorization");
         if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {

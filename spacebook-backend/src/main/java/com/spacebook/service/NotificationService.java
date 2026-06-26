@@ -27,6 +27,13 @@ public class NotificationService {
     private final String resendApiKey;
     private final String fromAddress;
 
+    /**
+     * Initializes the notification service with Resend settings.
+     *
+     * @param restTemplateBuilder the builder used to create the HTTP client
+     * @param resendApiKey        the Resend API key
+     * @param fromAddress         the email address used as the sender
+     */
     public NotificationService(
             RestTemplateBuilder restTemplateBuilder,
             @Value("${spacebook.resend.api-key:}") String resendApiKey,
@@ -36,7 +43,11 @@ public class NotificationService {
         this.fromAddress = fromAddress;
     }
 
-    /** Sends booking-confirmed emails + SMS to guest and host. Never throws — failures are logged only. */
+    /**
+     * Sends booking confirmation notifications to the guest and host.
+     *
+     * @param ctx booking details used to build the email and SMS messages
+     */
     @Async
     public void notifyBookingConfirmed(BookingNotificationContext ctx) {
         String amount = formatAmount(ctx.totalAmountPaise());
@@ -54,7 +65,13 @@ public class NotificationService {
                         + " at " + ctx.startTime() + " by " + ctx.guestName() + ".");
     }
 
-    /** Sends booking-cancelled emails + SMS to guest and host. Never throws — failures are logged only. */
+    /**
+     * Sends booking cancellation notifications to the guest and host.
+     *
+     * The message wording reflects whether the cancellation was initiated by the host or the guest.
+     *
+     * @param ctx booking details and recipient contact information
+     */
     @Async
     public void notifyBookingCancelled(BookingNotificationContext ctx) {
         String byWhom = ctx.status() == BookingStatus.CANCELLED_HOST ? "host" : "guest";
@@ -68,7 +85,18 @@ public class NotificationService {
                         + " by " + ctx.guestName() + " was cancelled.");
     }
 
-    // package-private so tests can verify without triggering real HTTP calls
+    /**
+     * Sends an email notification to the specified recipient.
+     *
+     * <p>If no recipient address is provided, the email is skipped. When the Resend API key is not
+     * configured, the method logs the message instead of sending it. Delivery failures are logged and
+     * not rethrown.
+     *
+     * @param to the recipient email address
+     * @param recipientName the recipient name used in log messages
+     * @param subject the email subject
+     * @param html the HTML email body
+     */
     void sendEmail(String to, String recipientName, String subject, String html) {
         if (to == null || to.isBlank()) {
             log.debug("Skipping email to {} — no email address on record", recipientName);
@@ -95,15 +123,30 @@ public class NotificationService {
         }
     }
 
-    // package-private; replace with Twilio/MSG91/etc. for production SMS delivery
+    /**
+     * Logs an SMS notification.
+     */
     void sendSms(String phone, String message) {
         log.info("[SMS-STUB] To: {} | Message: {}", phone, message);
     }
 
+    /**
+     * Formats a value in paise as a rupee amount string.
+     *
+     * @param paise the amount in paise
+     * @return the amount formatted as a rupee string
+     */
     private static String formatAmount(int paise) {
         return "₹" + paise / 100;
     }
 
+    /**
+     * Builds the guest confirmation email body.
+     *
+     * @param ctx the booking details used in the message
+     * @param amount the formatted amount paid
+     * @return the HTML content for the confirmation email
+     */
     private static String guestConfirmationHtml(BookingNotificationContext ctx, String amount) {
         return "<p>Hi " + ctx.guestName() + ",</p>"
                 + "<p>Your booking at <strong>" + ctx.spaceName() + "</strong> is confirmed.</p>"
@@ -116,6 +159,13 @@ public class NotificationService {
                 + "<p>— The SpaceBook Team</p>";
     }
 
+    /**
+     * Builds the host-facing HTML for a confirmed booking notification.
+     *
+     * @param ctx    booking details used to populate the message
+     * @param amount the formatted booking total
+     * @return the generated HTML content
+     */
     private static String hostNewBookingHtml(BookingNotificationContext ctx, String amount) {
         return "<p>Hi " + ctx.hostName() + ",</p>"
                 + "<p>You have a new confirmed booking at <strong>" + ctx.spaceName() + "</strong>.</p>"
@@ -128,6 +178,13 @@ public class NotificationService {
                 + "<p>— The SpaceBook Team</p>";
     }
 
+    /**
+     * Builds the HTML body for a booking cancellation email.
+     *
+     * @param ctx     the booking details to include
+     * @param byWhom  the party that cancelled the booking, such as {@code guest} or {@code host}
+     * @return the cancellation email HTML
+     */
     private static String cancellationHtml(BookingNotificationContext ctx, String byWhom) {
         return "<p>Hi,</p>"
                 + "<p>The booking at <strong>" + ctx.spaceName() + "</strong> on " + ctx.bookingDate()

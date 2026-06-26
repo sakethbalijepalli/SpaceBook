@@ -21,6 +21,12 @@ interface ReviewFormProps {
   spaceId: string;
 }
 
+/**
+ * Renders a review form for a booking and space.
+ *
+ * @param bookingId - The booking being reviewed.
+ * @param spaceId - The space associated with the review submission.
+ */
 export default function ReviewForm({ bookingId, spaceId }: ReviewFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);

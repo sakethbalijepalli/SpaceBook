@@ -32,6 +32,19 @@ public class SpaceController {
         this.userRepository = userRepository;
     }
 
+    /**
+     * Returns a paginated list of spaces that match the provided filters.
+     *
+     * @param city      the city to filter by
+     * @param category  the space category to filter by
+     * @param minGuests the minimum guest capacity to filter by
+     * @param minPrice   the minimum price to filter by
+     * @param maxPrice   the maximum price to filter by
+     * @param sort      the sort order to apply
+     * @param page      the zero-based page index
+     * @param size      the number of items per page
+     * @return the matching spaces wrapped in a paginated response
+     */
     @GetMapping
     public ResponseEntity<ApiResponse<PaginatedResponse<SpaceDto>>> searchSpaces(
             @RequestParam(required = false) City city,
@@ -49,6 +62,12 @@ public class SpaceController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
+    /**
+     * Returns the authenticated host's spaces.
+     *
+     * @param userPrincipal the authenticated user principal
+     * @return a response containing the host's paginated spaces, or a 401 response if no principal is present
+     */
     @GetMapping("/mine")
     public ResponseEntity<ApiResponse<PaginatedResponse<SpaceDto>>> getMySpaces(
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
@@ -58,6 +77,12 @@ public class SpaceController {
         return ResponseEntity.ok(ApiResponse.ok(spaceService.getHostSpaces(host)));
     }
 
+    /**
+     * Retrieves a space by its identifier.
+     *
+     * @param  id  the space identifier
+     * @return     the requested space, or HTTP 404 if no space matches the identifier
+     */
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<SpaceDto>> getSpaceById(@PathVariable UUID id) {
         try {

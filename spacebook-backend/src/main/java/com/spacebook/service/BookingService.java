@@ -28,6 +28,15 @@ public class BookingService {
     private final NotificationService notificationService;
     private final int platformFeePercent;
 
+    /**
+     * Creates a booking service with its repositories, notification support, and pricing configuration.
+     *
+     * @param bookingRepository   the booking repository
+     * @param spaceRepository     the space repository
+     * @param spaceService        the space service
+     * @param notificationService the notification service
+     * @param platformFeePercent  the platform fee percentage used for pricing calculations
+     */
     public BookingService(
             BookingRepository bookingRepository,
             SpaceRepository spaceRepository,
@@ -119,6 +128,14 @@ public class BookingService {
         return convertToDto(saved);
     }
 
+    /**
+     * Cancels a booking and sends a cancellation notification.
+     *
+     * @param  id     the booking identifier
+     * @param  reason the cancellation reason
+     * @param  user   the user requesting the cancellation
+     * @return        the updated booking details
+     */
     @Transactional
     public BookingDto cancelBooking(UUID id, String reason, User user) {
         Booking booking = bookingRepository.findById(id)

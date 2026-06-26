@@ -25,12 +25,22 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final List<String> corsAllowedOrigins;
 
+    /**
+     * Creates a security configuration with the configured CORS origins.
+     *
+     * @param corsAllowedOrigins the comma-separated list of allowed CORS origins
+     */
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
             @Value("${spacebook.cors.allowed-origins:http://localhost:3000}") String corsAllowedOrigins) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.corsAllowedOrigins = Arrays.asList(corsAllowedOrigins.split(","));
     }
 
+    /**
+     * Configures the application's security filter chain.
+     *
+     * @return the configured security filter chain
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -61,6 +71,11 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * Creates the application's CORS configuration source.
+     *
+     * @return the configured CORS source for all request paths
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();

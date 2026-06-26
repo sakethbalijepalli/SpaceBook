@@ -15,6 +15,11 @@ import {
   Plus, TrendingUp,
 } from 'lucide-react';
 
+/**
+ * Renders the host dashboard page.
+ *
+ * @returns The host dashboard layout with summary stats, listings, and bookings sections.
+ */
 export default function HostDashboard() {
   const { data: bookingsData } = useHostBookings();
   const { data: spacesData } = useMySpaces();

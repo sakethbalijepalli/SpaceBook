@@ -3,9 +3,10 @@
    ============================================================ */
 
 /**
- * Format paise (integer) to INR display string.
- * e.g. 150000 → "₹1,500"
- * Always use this — never divide by 100 inline.
+ * Formats a paise amount as an INR currency string.
+ *
+ * @param paise - The amount in paise
+ * @returns The amount formatted as an INR currency string with no decimal places
  */
 export function formatINR(paise: number): string {
   const rupees = paise / 100;
@@ -18,16 +19,20 @@ export function formatINR(paise: number): string {
 }
 
 /**
- * Convert whole rupees to paise (the integer unit stored everywhere).
- * e.g. 1500 → 150000. Use at the form→API boundary.
+ * Converts whole rupees to paise.
+ *
+ * @param rupees - The rupee amount to convert.
+ * @returns The converted paise value, rounded to the nearest whole number.
  */
 export function rupeesToPaise(rupees: number): number {
   return Math.round(rupees * 100);
 }
 
 /**
- * Convert paise back to whole rupees for editable numeric inputs.
- * e.g. 150000 → 1500. For display use formatINR instead.
+ * Converts paise to whole rupees.
+ *
+ * @param paise - The amount in paise.
+ * @returns The amount rounded to the nearest rupee.
  */
 export function paiseToRupees(paise: number): number {
   return Math.round(paise / 100);

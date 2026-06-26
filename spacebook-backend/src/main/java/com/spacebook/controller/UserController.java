@@ -19,11 +19,20 @@ public class UserController {
     private final UserService userService;
     private final UserRepository userRepository;
 
+    /**
+     * Creates a user controller with the required user dependencies.
+     */
     public UserController(UserService userService, UserRepository userRepository) {
         this.userService = userService;
         this.userRepository = userRepository;
     }
 
+    /**
+     * Retrieves the authenticated user's profile.
+     *
+     * @param userPrincipal the authenticated user principal
+     * @return the current user's profile wrapped in an API response, or a 401 response when no principal is present
+     */
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserDto>> getProfile(
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
@@ -33,6 +42,13 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.ok(userService.getProfile(user)));
     }
 
+    /**
+     * Updates the authenticated user's profile.
+     *
+     * @param userPrincipal the authenticated user
+     * @param request the profile update request
+     * @return a response containing the updated user profile, or an unauthorized response if no user is authenticated
+     */
     @PutMapping("/me")
     public ResponseEntity<ApiResponse<UserDto>> updateProfile(
             @AuthenticationPrincipal UserPrincipal userPrincipal,

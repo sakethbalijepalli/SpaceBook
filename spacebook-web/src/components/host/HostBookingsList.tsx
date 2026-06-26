@@ -8,10 +8,19 @@ import { formatINR, formatDate, getCategoryEmoji } from '@/lib/utils';
 import { BarChart3 } from 'lucide-react';
 import type { BookingStatus } from '@/types';
 
+/**
+ * Determines whether a booking can be declined.
+ *
+ * @param status - The booking status to check
+ * @returns `true` if `status` is `pending` or `confirmed`, `false` otherwise.
+ */
 function canDecline(status: BookingStatus) {
   return status === 'pending' || status === 'confirmed';
 }
 
+/**
+ * Renders the host's recent bookings list with loading, empty, and decline actions.
+ */
 export default function HostBookingsList() {
   const { data, isLoading } = useHostBookings();
   const bookings = data?.items ?? [];

@@ -19,6 +19,15 @@ public class FirebaseConfig {
     @Value("${spacebook.firebase.project-id:}")
     private String projectId;
 
+    /**
+     * Initializes the Firebase application bean.
+     *
+     * <p>Uses credentials from {@code FIREBASE_SERVICE_ACCOUNT_JSON} when present, otherwise falls
+     * back to application default credentials, and configures the app with the injected project ID.
+     *
+     * @return the existing or newly initialized Firebase app
+     * @throws IOException if credential loading fails
+     */
     @Bean
     public FirebaseApp firebaseApp() throws IOException {
         if (!FirebaseApp.getApps().isEmpty()) {

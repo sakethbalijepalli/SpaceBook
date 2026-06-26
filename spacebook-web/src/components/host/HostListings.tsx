@@ -7,6 +7,9 @@ import { formatINR, getCategoryEmoji } from '@/lib/utils';
 import { CATEGORY_LABELS, CITY_LABELS } from '@/types';
 import { Building2 } from 'lucide-react';
 
+/**
+ * Renders the current host's listings with loading, empty, and management states.
+ */
 export default function HostListings() {
   const { data, isLoading } = useMySpaces();
   const spaces = data?.items ?? [];

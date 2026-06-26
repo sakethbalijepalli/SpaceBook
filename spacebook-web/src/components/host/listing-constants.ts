@@ -27,6 +27,11 @@ export interface ListingFormValues {
   availability: { enabled: boolean; openTime: string; closeTime: string }[];
 }
 
+/**
+ * Creates the default listing form values.
+ *
+ * @returns The initial `ListingFormValues` object with empty text fields, default pricing and capacity values, and weekday availability entries.
+ */
 export function defaultListingForm(): ListingFormValues {
   return {
     title: '', category: '', city: '', address: '', description: '',
