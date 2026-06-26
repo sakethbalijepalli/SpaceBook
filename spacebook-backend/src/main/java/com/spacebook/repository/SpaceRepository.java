@@ -14,21 +14,35 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Data access for {@link Space} entities, including filtered search and locked lookups.
+ */
 @Repository
 public interface SpaceRepository extends JpaRepository<Space, UUID> {
 
+    /** Returns a page of active spaces. */
     Page<Space> findByActiveTrue(Pageable pageable);
 
+    /** Returns a page of active spaces in the given city. */
     Page<Space> findByCityAndActiveTrue(City city, Pageable pageable);
 
+    /** Returns a page of active spaces in the given category. */
     Page<Space> findByCategoryAndActiveTrue(SpaceCategory category, Pageable pageable);
 
+    /** Returns a page of active spaces matching both city and category. */
     Page<Space> findByCityAndCategoryAndActiveTrue(City city, SpaceCategory category, Pageable pageable);
 
+    /** Returns the active spaces owned by the given host. */
     List<Space> findByHostIdAndActiveTrue(UUID hostId);
 
+    /** Returns all spaces owned by the given host, including inactive ones. */
     List<Space> findByHostId(UUID hostId);
 
+    /**
+     * Searches active spaces, applying each supplied filter only when it is non-null.
+     *
+     * @return a page of matching spaces
+     */
     @Query("SELECT s FROM Space s WHERE s.active = true " +
            "AND (:city IS NULL OR s.city = :city) " +
            "AND (:category IS NULL OR s.category = :category) " +
@@ -43,6 +57,12 @@ public interface SpaceRepository extends JpaRepository<Space, UUID> {
         @Param("minCapacity") Integer minCapacity,
         Pageable pageable
     );
+    /**
+     * Finds a space by id while acquiring a pessimistic write lock, used to serialise booking creation.
+     *
+     * @param id the space identifier
+     * @return the matching space, if present
+     */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Space s WHERE s.id = :id")
     Optional<Space> findByIdForUpdate(@Param("id") UUID id);

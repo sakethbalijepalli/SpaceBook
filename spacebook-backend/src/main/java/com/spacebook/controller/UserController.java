@@ -12,6 +12,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * REST endpoints for retrieving and updating the authenticated user's profile.
+ */
 @RestController
 @RequestMapping("/users")
 public class UserController {

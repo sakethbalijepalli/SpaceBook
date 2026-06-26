@@ -7,6 +7,9 @@ import com.spacebook.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Application service for reading and updating user profiles.
+ */
 @Service
 public class UserService {
 

@@ -19,6 +19,10 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Sends booking-related email and SMS notifications, falling back to logging when delivery is not
+ * configured.
+ */
 @Service
 public class NotificationService {
 

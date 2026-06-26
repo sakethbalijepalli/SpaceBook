@@ -20,6 +20,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Per-request filter that authenticates JWTs from the Authorization header or access-token cookie
+ * and enforces a same-origin check on cookie-authenticated state-changing requests.
+ */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -29,6 +33,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final CustomUserDetailsService customUserDetailsService;
     private final Set<String> allowedOrigins;
 
+    /**
+     * Creates the filter with token validation, user lookup, and the configured allowed origins.
+     *
+     * @param allowedOriginsCsv comma-separated list of origins allowed for cookie-based requests
+     */
     public JwtAuthenticationFilter(JwtTokenProvider tokenProvider,
             CustomUserDetailsService customUserDetailsService,
             @Value("${spacebook.cors.allowed-origins:http://localhost:3000}") String allowedOriginsCsv) {
@@ -40,6 +49,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 .collect(Collectors.toSet());
     }
 
+    /**
+     * Resolves and validates the request's JWT, populating the security context on success, after
+     * rejecting cookie-authenticated state-changing requests that fail same-origin validation.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {

@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Data access for {@link Booking} entities, including overlap detection and locked lookups.
+ */
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
@@ -57,8 +60,10 @@ Page<Booking> findByGuestIdOrderByCreatedAtDesc(UUID guestId, Pageable pageable)
  */
 Page<Booking> findBySpaceHostIdOrderByCreatedAtDesc(UUID hostId, Pageable pageable);
 
+    /** Returns all bookings for the given space on the given date. */
     List<Booking> findBySpaceIdAndBookingDate(UUID spaceId, LocalDate date);
 
+    /** Returns bookings for the given space and date whose status is in the supplied set. */
     List<Booking> findBySpaceIdAndBookingDateAndStatusIn(UUID spaceId, LocalDate date, List<BookingStatus> statuses);
 
     /**

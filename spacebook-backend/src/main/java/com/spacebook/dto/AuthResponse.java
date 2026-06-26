@@ -2,6 +2,9 @@ package com.spacebook.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+/**
+ * Response returned after successful authentication, carrying tokens and the authenticated user.
+ */
 public class AuthResponse {
     private String accessToken;
     private String refreshToken;
@@ -100,6 +103,7 @@ public void setUser(UserDto user) { this.user = user; }
         return new AuthResponseBuilder();
     }
 
+    /** Fluent builder for {@link AuthResponse} instances. */
     public static class AuthResponseBuilder {
         private String accessToken;
         private String refreshToken;

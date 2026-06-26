@@ -20,6 +20,9 @@ const sortOptions = [
   { value: 'rating', label: 'Top Rated' },
 ] as const;
 
+/**
+ * Renders the browse-spaces page with city, category, and sort filters over the search results.
+ */
 export default function SpacesPageContent() {
   const searchParams = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);

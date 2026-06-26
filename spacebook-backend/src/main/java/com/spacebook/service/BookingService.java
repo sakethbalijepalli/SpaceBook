@@ -22,6 +22,10 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Application service for creating, confirming, cancelling, and querying bookings, including pricing
+ * and post-commit notification dispatch.
+ */
 @Service
 public class BookingService {
 
@@ -57,6 +61,15 @@ public class BookingService {
         this.platformFeePercent = platformFeePercent;
     }
 
+    /**
+     * Creates a pending booking after validating availability, then computes pricing and a payment order.
+     *
+     * @param request the booking request with space, times, and duration
+     * @param guest   the user making the booking
+     * @return the created booking with its payment order details
+     * @throws IllegalArgumentException if the space is missing, inactive, or the duration is too short
+     * @throws IllegalStateException    if the requested slot overlaps an existing booking
+     */
     @Transactional
     public BookingCreateResponse createBooking(BookingCreateRequest request, User guest) {
         Space space = spaceRepository.findByIdForUpdate(request.getSpaceId())
@@ -119,6 +132,14 @@ public class BookingService {
                 .build();
     }
 
+    /**
+     * Confirms a pending booking against a captured payment.
+     *
+     * @param id                the booking identifier
+     * @param razorpayPaymentId the payment identifier to record
+     * @return the confirmed booking details
+     * @throws IllegalStateException if the booking is not pending confirmation
+     */
     @Transactional
     public BookingDto confirmBooking(UUID id, String razorpayPaymentId) {
         Booking booking = bookingRepository.findById(id)
@@ -208,6 +229,14 @@ public class BookingService {
         }
     }
 
+    /**
+     * Retrieves a booking, ensuring the requester is its guest, the space host, or an admin.
+     *
+     * @param id   the booking identifier
+     * @param user the requesting user
+     * @return the booking details
+     * @throws IllegalStateException if the user is not authorized to view the booking
+     */
     @Transactional(readOnly = true)
     public BookingDto getById(UUID id, User user) {
         Booking booking = bookingRepository.findById(id)
@@ -224,6 +253,14 @@ public class BookingService {
         return convertToDto(booking);
     }
 
+    /**
+     * Returns a page of the given guest's bookings, most recent first.
+     *
+     * @param guest the guest whose bookings to list
+     * @param page  the zero-based page index
+     * @param size  the page size
+     * @return the paginated bookings
+     */
     @Transactional(readOnly = true)
     public PaginatedResponse<BookingDto> getGuestBookings(User guest, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
@@ -242,6 +279,14 @@ public class BookingService {
                 .build();
     }
 
+    /**
+     * Returns a page of bookings across the given host's spaces, most recent first.
+     *
+     * @param host the host whose spaces' bookings to list
+     * @param page the zero-based page index
+     * @param size the page size
+     * @return the paginated bookings
+     */
     @Transactional(readOnly = true)
     public PaginatedResponse<BookingDto> getHostBookings(User host, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
@@ -260,6 +305,12 @@ public class BookingService {
                 .build();
     }
 
+    /**
+     * Converts a booking entity into its API DTO, including guest, space, and review presence.
+     *
+     * @param booking the booking to convert
+     * @return the populated booking DTO
+     */
     public BookingDto convertToDto(Booking booking) {
         UserDto guestDto = UserDto.builder()
                 .id(booking.getGuest().getId())

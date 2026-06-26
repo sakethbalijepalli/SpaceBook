@@ -7,6 +7,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * REST endpoint that receives and verifies payment provider webhooks.
+ */
 @RestController
 @RequestMapping("/webhooks")
 public class WebhookController {

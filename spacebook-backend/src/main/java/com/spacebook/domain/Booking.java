@@ -80,6 +80,7 @@ public class Booking {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** Sets the creation and update timestamps before the entity is first persisted. */
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();
@@ -87,6 +88,7 @@ public class Booking {
         this.updatedAt = now;
     }
 
+    /** Refreshes the update timestamp before the entity is updated. */
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = Instant.now();
@@ -165,10 +167,12 @@ public class Booking {
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 
     // Builder
+    /** Creates a new builder for constructing {@link Booking} instances. */
     public static BookingBuilder builder() {
         return new BookingBuilder();
     }
 
+    /** Fluent builder for {@link Booking} instances. */
     public static class BookingBuilder {
         private UUID id;
         private User guest;
@@ -204,6 +208,7 @@ public class Booking {
         public BookingBuilder createdAt(Instant createdAt) { this.createdAt = createdAt; return this; }
         public BookingBuilder updatedAt(Instant updatedAt) { this.updatedAt = updatedAt; return this; }
 
+        /** Builds a {@link Booking} from the configured values. */
         public Booking build() {
             return new Booking(id, guest, space, bookingDate, startTime, endTime, durationHours, totalAmount, platformFee, hostPayout, status, razorpayOrderId, razorpayPaymentId, cancellationReason, createdAt, updatedAt);
         }

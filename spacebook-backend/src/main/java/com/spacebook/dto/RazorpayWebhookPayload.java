@@ -10,16 +10,19 @@ public record RazorpayWebhookPayload(
         Payload payload
 ) {
 
+    /** The {@code payload} object of the webhook, wrapping the payment data. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Payload(
             PaymentWrapper payment
     ) {}
 
+    /** Wrapper around the payment {@code entity} as nested by Razorpay. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PaymentWrapper(
             PaymentEntity entity
     ) {}
 
+    /** The payment entity carrying the captured payment details. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PaymentEntity(
             String id,

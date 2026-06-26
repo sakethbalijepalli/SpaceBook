@@ -22,6 +22,10 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Application service for searching, creating, updating, and converting space listings, and for
+ * computing per-day availability slots.
+ */
 @Service
 public class SpaceService {
 
@@ -29,6 +33,9 @@ public class SpaceService {
     private final AvailabilityWindowRepository availabilityWindowRepository;
     private final BookingRepository bookingRepository;
 
+    /**
+     * Creates a space service with its space, availability, and booking repositories.
+     */
     public SpaceService(SpaceRepository spaceRepository,
                         AvailabilityWindowRepository availabilityWindowRepository,
                         BookingRepository bookingRepository) {
@@ -37,6 +44,12 @@ public class SpaceService {
         this.bookingRepository = bookingRepository;
     }
 
+    /**
+     * Searches active spaces by the given filters and sort order.
+     *
+     * @param sort the sort key (e.g. {@code price_asc}, {@code price_desc}, {@code rating}, {@code newest})
+     * @return a paginated response of matching spaces
+     */
     @Transactional(readOnly = true)
     public PaginatedResponse<SpaceDto> search(
             City city, SpaceCategory category, Integer minGuests, Integer minPrice,
@@ -78,6 +91,13 @@ public class SpaceService {
                 .build();
     }
 
+    /**
+     * Retrieves a space by its identifier.
+     *
+     * @param id the space identifier
+     * @return the space details
+     * @throws IllegalArgumentException if no space matches the identifier
+     */
     @Transactional(readOnly = true)
     public SpaceDto getById(UUID id) {
         Space space = spaceRepository.findById(id)
@@ -85,6 +105,15 @@ public class SpaceService {
         return convertToDto(space);
     }
 
+    /**
+     * Computes hourly availability slots for a space on a date, marking slots that overlap active
+     * bookings as unavailable.
+     *
+     * @param spaceId the space identifier
+     * @param date    the date to compute availability for
+     * @return the ordered hourly slots, or an empty list if the space is closed that day
+     * @throws IllegalArgumentException if no space matches the identifier
+     */
     @Transactional(readOnly = true)
     public List<TimeSlot> getAvailability(UUID spaceId, LocalDate date) {
         Space space = spaceRepository.findById(spaceId)
@@ -134,6 +163,13 @@ public class SpaceService {
         return slots;
     }
 
+    /**
+     * Creates a new active space for the given host, persisting its availability windows.
+     *
+     * @param dto  the space details to create
+     * @param host the owning host
+     * @return the created space
+     */
     @Transactional
     public SpaceDto createSpace(SpaceDto dto, User host) {
         Space space = new Space();
@@ -259,6 +295,12 @@ public class SpaceService {
         space.setAmenities(dto.getAmenities());
     }
 
+    /**
+     * Converts a space entity into its API DTO, including host, photos, and availability windows.
+     *
+     * @param space the space to convert
+     * @return the populated space DTO
+     */
     public SpaceDto convertToDto(Space space) {
         UserDto hostDto = null;
         if (space.getHost() != null) {

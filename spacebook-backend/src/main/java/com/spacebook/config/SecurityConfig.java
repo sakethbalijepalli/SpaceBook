@@ -19,6 +19,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Configures HTTP security, including the JWT filter, CORS, and public endpoint rules.
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {

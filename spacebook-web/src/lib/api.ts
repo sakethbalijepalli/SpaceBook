@@ -48,6 +48,9 @@ function resolveMockSpace(id: string): Space | undefined {
 // ─── Safe ID validator ───────────────────────────────────────
 // Allowlist: only alphanumeric, hyphens, and underscores permitted
 // in path-parameter segments to prevent URL injection.
+/**
+ * Throws if an ID contains characters outside the safe allowlist (alphanumerics, hyphens, underscores).
+ */
 function assertSafeId(id: string): void {
   if (!/^[a-zA-Z0-9_-]+$/.test(id)) {
     throw new Error(`Invalid resource ID: "${id}"`);
@@ -127,6 +130,7 @@ async function fetchApi<T>(
 
 // ─── Mock Helpers ───────────────────────────────────────────
 
+/** Wraps mock data in a successful `ApiResponse` envelope. */
 function mockResponse<T>(data: T): ApiResponse<T> {
   return {
     success: true,
@@ -139,6 +143,7 @@ function mockResponse<T>(data: T): ApiResponse<T> {
   };
 }
 
+/** Wraps a list of items in a single-page `PaginatedResponse`. */
 function mockPaginated<T>(items: T[]): PaginatedResponse<T> {
   return { items, cursor: null, hasMore: false };
 }
@@ -146,6 +151,7 @@ function mockPaginated<T>(items: T[]): PaginatedResponse<T> {
 // ─── Auth API ───────────────────────────────────────────────
 
 export const authApi = {
+  /** Exchanges a Firebase ID token for a SpaceBook session and user record. */
   verifyFirebaseToken: async (firebaseIdToken: string, fullName?: string): Promise<ApiResponse<AuthLoginResponse>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 800));
@@ -171,10 +177,12 @@ export const authApi = {
     });
   },
 
+  /** Refreshes the current session's auth tokens. */
   refresh: async (): Promise<ApiResponse<AuthTokens>> => {
     return fetchApi('/api/v1/auth/refresh', { method: 'POST' });
   },
 
+  /** Ends the current session server-side. */
   logout: async (): Promise<ApiResponse<{ message: string }>> => {
     if (USE_MOCK) {
       return mockResponse({ message: 'Logged out' });
@@ -186,6 +194,7 @@ export const authApi = {
 // ─── Spaces API ─────────────────────────────────────────────
 
 export const spacesApi = {
+  /** Searches spaces by the given filter and sort params. */
   search: async (params: SpaceSearchParams): Promise<ApiResponse<PaginatedResponse<Space>>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
@@ -209,6 +218,7 @@ export const spacesApi = {
     return fetchApi(`/api/v1/spaces?${query.toString()}`);
   },
 
+  /** Fetches a single space by ID. */
   getById: async (id: string): Promise<ApiResponse<Space>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 300));
@@ -227,6 +237,7 @@ export const spacesApi = {
     return fetchApi(`/api/v1/spaces/${id}`);
   },
 
+  /** Fetches available time slots for a space on a given date. */
   getAvailability: async (id: string, date: string): Promise<ApiResponse<TimeSlot[]>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 300));
@@ -238,6 +249,7 @@ export const spacesApi = {
     return fetchApi(`/api/v1/spaces/${id}/availability?${qs}`);
   },
 
+  /** Fetches the reviews for a space. */
   getReviews: async (spaceId: string): Promise<ApiResponse<PaginatedResponse<Review>>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 200));
@@ -248,6 +260,7 @@ export const spacesApi = {
     return fetchApi(`/api/v1/spaces/${spaceId}/reviews`);
   },
 
+  /** Creates a new space listing for the current host. */
   create: async (payload: CreateSpaceRequest): Promise<ApiResponse<Space>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 500));
@@ -291,6 +304,7 @@ export const spacesApi = {
     });
   },
 
+  /** Fetches the current host's own active listings. */
   getMySpaces: async (): Promise<ApiResponse<PaginatedResponse<Space>>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
@@ -302,6 +316,7 @@ export const spacesApi = {
     return fetchApi('/api/v1/spaces/mine');
   },
 
+  /** Updates an existing space listing. */
   update: async (id: string, payload: CreateSpaceRequest): Promise<ApiResponse<Space>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 500));
@@ -344,6 +359,7 @@ export const spacesApi = {
     });
   },
 
+  /** Deactivates (soft-deletes) a space listing. */
   remove: async (id: string): Promise<ApiResponse<null>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
@@ -360,6 +376,7 @@ export const spacesApi = {
 // ─── Reviews API ────────────────────────────────────────────
 
 export const reviewsApi = {
+  /** Creates a review for a completed booking. */
   create: async (payload: CreateReviewRequest): Promise<ApiResponse<Review>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
@@ -387,6 +404,7 @@ export const reviewsApi = {
 // ─── Bookings API ───────────────────────────────────────────
 
 export const bookingsApi = {
+  /** Creates a pending booking and returns its Razorpay order details. */
   create: async (data: {
     spaceId: string;
     startTime: string;
@@ -410,6 +428,7 @@ export const bookingsApi = {
     });
   },
 
+  /** Fetches the current guest's own bookings. */
   getMyBookings: async (): Promise<ApiResponse<PaginatedResponse<Booking>>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
@@ -418,6 +437,7 @@ export const bookingsApi = {
     return fetchApi('/api/v1/bookings/me');
   },
 
+  /** Fetches a single booking by ID, flagged with whether it has a review. */
   getById: async (id: string): Promise<ApiResponse<Booking>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 300));
@@ -437,6 +457,7 @@ export const bookingsApi = {
     return fetchApi(`/api/v1/bookings/${id}`);
   },
 
+  /** Cancels a booking with the given reason. */
   cancel: async (id: string, reason: string): Promise<ApiResponse<Booking>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 500));
@@ -458,6 +479,7 @@ export const bookingsApi = {
     });
   },
 
+  /** Fetches incoming bookings for the current host's spaces. */
   getHostBookings: async (): Promise<ApiResponse<PaginatedResponse<Booking>>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
@@ -466,6 +488,7 @@ export const bookingsApi = {
     return fetchApi('/api/v1/bookings/host');
   },
 
+  /** Confirms a booking after a successful Razorpay payment. */
   confirm: async (id: string, razorpayPaymentId: string): Promise<ApiResponse<Booking>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
@@ -512,6 +535,7 @@ export const bookingsApi = {
 // ─── Users API ──────────────────────────────────────────────
 
 export const usersApi = {
+  /** Fetches the currently authenticated user's profile. */
   getMe: async (): Promise<ApiResponse<User>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 200));
@@ -528,6 +552,7 @@ export const usersApi = {
     return fetchApi('/api/v1/users/me');
   },
 
+  /** Updates the current user's profile. */
   updateMe: async (payload: UpdateProfileRequest): Promise<ApiResponse<User>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));

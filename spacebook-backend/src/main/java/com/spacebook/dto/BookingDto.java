@@ -5,6 +5,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
+/**
+ * API representation of a booking, including pricing (in paise) and related space and guest details.
+ */
 public class BookingDto {
     private UUID id;
     private UUID spaceId;
@@ -82,10 +85,12 @@ public class BookingDto {
     public UserDto getGuest() { return guest; }
     public void setGuest(UserDto guest) { this.guest = guest; }
 
+    /** Creates a new builder for constructing {@link BookingDto} instances. */
     public static BookingDtoBuilder builder() {
         return new BookingDtoBuilder();
     }
 
+    /** Fluent builder for {@link BookingDto} instances. */
     public static class BookingDtoBuilder {
         private UUID id;
         private UUID spaceId;
@@ -117,6 +122,7 @@ public class BookingDto {
         public BookingDtoBuilder space(SpaceDto space) { this.space = space; return this; }
         public BookingDtoBuilder guest(UserDto guest) { this.guest = guest; return this; }
 
+        /** Builds a {@link BookingDto} from the configured values. */
         public BookingDto build() {
             return new BookingDto(id, spaceId, bookingDate, startTime, endTime, durationHours, totalAmount, platformFee, hostPayout, status, razorpayOrderId, hasReview, space, guest);
         }

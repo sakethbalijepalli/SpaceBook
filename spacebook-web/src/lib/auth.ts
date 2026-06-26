@@ -30,12 +30,16 @@ interface AuthStore extends AuthState {
   hydrate: () => void;
 }
 
+/**
+ * Zustand store holding auth state plus the OTP login, logout, and hydration actions.
+ */
 export const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   isAuthenticated: false,
   isLoading: false,
   isHydrated: false,
 
+  /** Restores auth state from localStorage, clearing it if the session has lapsed. */
   hydrate: () => {
     if (typeof window === 'undefined') return;
     const userJson = localStorage.getItem('sb_user');
@@ -64,6 +68,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     }
   },
 
+  /** Sends an OTP to the given phone number via Firebase (no-op in mock mode). */
   sendOtp: async (phone: string) => {
     set({ isLoading: true });
 
@@ -94,6 +99,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     }
   },
 
+  /** Verifies the OTP, exchanges it for a session, and stores the authenticated user. */
   login: async (otp: string) => {
     set({ isLoading: true });
     try {
@@ -126,6 +132,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     }
   },
 
+  /** Clears local auth state and notifies the backend to end the session. */
   logout: () => {
     confirmationResult = null;
     recaptchaVerifier?.clear();
@@ -138,6 +145,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set({ user: null, isAuthenticated: false });
   },
 
+  /** Replaces the current user and persists it to localStorage. */
   setUser: (user: User) => {
     set({ user });
     if (typeof window !== 'undefined') {

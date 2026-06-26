@@ -5,6 +5,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+/**
+ * Configures the thread pool backing {@code @Async} task execution.
+ */
 @Configuration
 public class AsyncConfig {
     /**

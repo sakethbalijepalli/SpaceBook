@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * REST endpoints for searching, viewing, and managing space listings.
+ */
 @RestController
 @RequestMapping("/spaces")
 public class SpaceController {
@@ -28,6 +31,9 @@ public class SpaceController {
     private final SpaceService spaceService;
     private final UserRepository userRepository;
 
+    /**
+     * Creates a space controller with the required space and user dependencies.
+     */
     public SpaceController(SpaceService spaceService, UserRepository userRepository) {
         this.spaceService = spaceService;
         this.userRepository = userRepository;
@@ -95,6 +101,13 @@ public class SpaceController {
         }
     }
 
+    /**
+     * Returns the hourly availability slots for a space on a given date.
+     *
+     * @param id   the space identifier
+     * @param date the date to check availability for
+     * @return the availability slots, or a 400 response if the request is invalid
+     */
     @GetMapping("/{id}/availability")
     public ResponseEntity<ApiResponse<List<TimeSlot>>> getSpaceAvailability(
             @PathVariable UUID id,
@@ -108,6 +121,13 @@ public class SpaceController {
         }
     }
 
+    /**
+     * Creates a new space owned by the authenticated host.
+     *
+     * @param dto           the space details to create
+     * @param userPrincipal the authenticated host principal
+     * @return the created space, or a 401 response if no principal is present
+     */
     @PostMapping
     public ResponseEntity<ApiResponse<SpaceDto>> createSpace(
             @Valid @RequestBody SpaceDto dto,
@@ -123,6 +143,14 @@ public class SpaceController {
         return ResponseEntity.ok(ApiResponse.ok(created));
     }
 
+    /**
+     * Updates an existing space owned by the authenticated host.
+     *
+     * @param id            the space identifier
+     * @param dto           the updated space details
+     * @param userPrincipal the authenticated host principal
+     * @return the updated space, a 401 response if no principal is present, or a 400 response on failure
+     */
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<SpaceDto>> updateSpace(
             @PathVariable UUID id,
@@ -143,6 +171,13 @@ public class SpaceController {
         }
     }
 
+    /**
+     * Deletes a space owned by the authenticated host.
+     *
+     * @param id            the space identifier
+     * @param userPrincipal the authenticated host principal
+     * @return an empty success response, a 401 response if no principal is present, or a 400 response on failure
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteSpace(
             @PathVariable UUID id,

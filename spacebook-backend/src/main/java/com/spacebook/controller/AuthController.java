@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+/**
+ * REST endpoints for authentication, including Firebase token verification and logout.
+ */
 @RestController
 @RequestMapping("/auth")
 public class AuthController {

@@ -15,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Authenticates users via Firebase tokens, provisioning accounts and issuing application JWTs.
+ */
 @Service
 public class AuthService {
 

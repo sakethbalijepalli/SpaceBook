@@ -12,6 +12,9 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * Initializes the Firebase Admin SDK when Firebase credentials or a project ID are configured.
+ */
 @Configuration
 @ConditionalOnExpression("!'${spacebook.firebase.project-id:}'.isEmpty() or !'${FIREBASE_SERVICE_ACCOUNT_JSON:}'.isEmpty()")
 public class FirebaseConfig {

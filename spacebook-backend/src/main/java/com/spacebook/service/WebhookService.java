@@ -24,6 +24,9 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
 
+/**
+ * Verifies Razorpay webhook signatures and confirms bookings on captured payments.
+ */
 @Service
 public class WebhookService {
 
