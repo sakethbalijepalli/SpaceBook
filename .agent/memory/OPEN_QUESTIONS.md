@@ -111,6 +111,9 @@ or HIGH-risk per AGENTS.md and are **held for human decision** — not auto-appl
    shows other hosts' listings. A clean fix (seed a host id for the mock user + filter `getMySpaces`)
    risks emptying the demo dashboard and destabilizing the passing E2E, so it's held rather than rushed.
 
-**Recommended next step:** tackle #1+#2 together (payment integrity, but only meaningful once OQ-003
-Razorpay is live), #3/#4 as a focused auth-hardening pass, and #6/#7 as small backend-contract additions.
-#5 waits on OQ-002. #8 is cosmetic to the mock demo.
+**Status update (implemented):** Items 1, 2, 3, 4, 6, and 7 have now been implemented —
+payment-webhook atomic idempotency + `razorpay_order_id` unique-constraint migration + missing-amount
+rejection (1, 2), the CSRF origin boundary and credential-aware Firebase init (3, 4), and
+after-commit notification dispatch + the server-authoritative `hasReview` review gate (6, 7).
+Item 5 (admin-cancellation actor) remains deferred — it waits on OQ-002 (admin role not yet built).
+Item 8 (mock host identity) is cosmetic to the mock demo and is held to avoid destabilizing the E2E.

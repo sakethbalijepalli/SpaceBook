@@ -17,12 +17,13 @@ public class BookingDto {
     private int hostPayout;       // paise
     private BookingStatus status;
     private String razorpayOrderId;
+    private Boolean hasReview;
     private SpaceDto space;
     private UserDto guest;
 
     public BookingDto() {}
 
-    public BookingDto(UUID id, UUID spaceId, LocalDate bookingDate, LocalTime startTime, LocalTime endTime, int durationHours, int totalAmount, int platformFee, int hostPayout, BookingStatus status, String razorpayOrderId, SpaceDto space, UserDto guest) {
+    public BookingDto(UUID id, UUID spaceId, LocalDate bookingDate, LocalTime startTime, LocalTime endTime, int durationHours, int totalAmount, int platformFee, int hostPayout, BookingStatus status, String razorpayOrderId, Boolean hasReview, SpaceDto space, UserDto guest) {
         this.id = id;
         this.spaceId = spaceId;
         this.bookingDate = bookingDate;
@@ -34,6 +35,7 @@ public class BookingDto {
         this.hostPayout = hostPayout;
         this.status = status;
         this.razorpayOrderId = razorpayOrderId;
+        this.hasReview = hasReview;
         this.space = space;
         this.guest = guest;
     }
@@ -71,6 +73,9 @@ public class BookingDto {
     public String getRazorpayOrderId() { return razorpayOrderId; }
     public void setRazorpayOrderId(String razorpayOrderId) { this.razorpayOrderId = razorpayOrderId; }
 
+    public Boolean getHasReview() { return hasReview; }
+    public void setHasReview(Boolean hasReview) { this.hasReview = hasReview; }
+
     public SpaceDto getSpace() { return space; }
     public void setSpace(SpaceDto space) { this.space = space; }
 
@@ -93,6 +98,7 @@ public class BookingDto {
         private int hostPayout;
         private BookingStatus status;
         private String razorpayOrderId;
+        private Boolean hasReview;
         private SpaceDto space;
         private UserDto guest;
 
@@ -107,11 +113,12 @@ public class BookingDto {
         public BookingDtoBuilder hostPayout(int hostPayout) { this.hostPayout = hostPayout; return this; }
         public BookingDtoBuilder status(BookingStatus status) { this.status = status; return this; }
         public BookingDtoBuilder razorpayOrderId(String razorpayOrderId) { this.razorpayOrderId = razorpayOrderId; return this; }
+        public BookingDtoBuilder hasReview(Boolean hasReview) { this.hasReview = hasReview; return this; }
         public BookingDtoBuilder space(SpaceDto space) { this.space = space; return this; }
         public BookingDtoBuilder guest(UserDto guest) { this.guest = guest; return this; }
 
         public BookingDto build() {
-            return new BookingDto(id, spaceId, bookingDate, startTime, endTime, durationHours, totalAmount, platformFee, hostPayout, status, razorpayOrderId, space, guest);
+            return new BookingDto(id, spaceId, bookingDate, startTime, endTime, durationHours, totalAmount, platformFee, hostPayout, status, razorpayOrderId, hasReview, space, guest);
         }
     }
 }

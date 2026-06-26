@@ -3,10 +3,12 @@ package com.spacebook.service;
 import com.spacebook.domain.*;
 import com.spacebook.dto.*;
 import com.spacebook.repository.BookingRepository;
+import com.spacebook.repository.ReviewRepository;
 import com.spacebook.repository.SpaceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -32,6 +34,9 @@ class BookingServiceTest {
     private SpaceRepository spaceRepository;
 
     @Mock
+    private ReviewRepository reviewRepository;
+
+    @Mock
     private SpaceService spaceService;
 
     @Mock
@@ -47,7 +52,7 @@ class BookingServiceTest {
 
     @BeforeEach
     void setUp() {
-        bookingService = new BookingService(bookingRepository, spaceRepository, spaceService, notificationService, 10);
+        bookingService = new BookingService(bookingRepository, spaceRepository, reviewRepository, spaceService, notificationService, 10);
 
         guest = User.builder()
                 .id(UUID.randomUUID())
@@ -252,7 +257,10 @@ class BookingServiceTest {
             assertEquals("Plans changed", b.getCancellationReason());
             return true;
         }));
-        verify(notificationService).notifyBookingCancelled(any());
+        ArgumentCaptor<BookingNotificationContext> ctxCaptor =
+                ArgumentCaptor.forClass(BookingNotificationContext.class);
+        verify(notificationService).notifyBookingCancelled(ctxCaptor.capture());
+        assertEquals(BookingStatus.CANCELLED_GUEST, ctxCaptor.getValue().status());
     }
 
     @Test
@@ -277,7 +285,10 @@ class BookingServiceTest {
             assertEquals("Studio maintenance", b.getCancellationReason());
             return true;
         }));
-        verify(notificationService).notifyBookingCancelled(any());
+        ArgumentCaptor<BookingNotificationContext> ctxCaptor =
+                ArgumentCaptor.forClass(BookingNotificationContext.class);
+        verify(notificationService).notifyBookingCancelled(ctxCaptor.capture());
+        assertEquals(BookingStatus.CANCELLED_HOST, ctxCaptor.getValue().status());
     }
 
     @Test

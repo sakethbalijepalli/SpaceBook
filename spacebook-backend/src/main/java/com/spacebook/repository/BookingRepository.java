@@ -2,9 +2,11 @@ package com.spacebook.repository;
 
 import com.spacebook.domain.Booking;
 import com.spacebook.domain.BookingStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -25,6 +27,20 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
  * @return the matching booking, if present
  */
 Optional<Booking> findByRazorpayOrderId(String razorpayOrderId);
+
+    /**
+     * Finds a booking by its Razorpay order ID, acquiring a pessimistic write lock.
+     *
+     * <p>Used by webhook processing so the status check and confirmation happen atomically:
+     * concurrent {@code payment.captured} deliveries for the same order are serialised and
+     * cannot both observe {@code PENDING} and confirm twice.
+     *
+     * @param orderId the Razorpay order ID
+     * @return the matching booking, if present
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.razorpayOrderId = :orderId")
+    Optional<Booking> findByRazorpayOrderIdForUpdate(@Param("orderId") String orderId);
 
     /**
  * Retrieves bookings for a guest ordered by creation time in descending order.

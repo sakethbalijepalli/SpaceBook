@@ -123,7 +123,7 @@ class WebhookServiceTest {
         String paymentId = "pay_test456";
         Booking booking = buildFullBooking(orderId, BookingStatus.PENDING);
 
-        when(bookingRepository.findByRazorpayOrderId(orderId)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByRazorpayOrderIdForUpdate(orderId)).thenReturn(Optional.of(booking));
         when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
 
         byte[] body = CAPTURED_TEMPLATE.formatted(paymentId, orderId).getBytes(StandardCharsets.UTF_8);
@@ -151,7 +151,7 @@ class WebhookServiceTest {
                 .status(BookingStatus.CONFIRMED)
                 .build();
 
-        when(bookingRepository.findByRazorpayOrderId(orderId)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByRazorpayOrderIdForUpdate(orderId)).thenReturn(Optional.of(booking));
 
         byte[] body = CAPTURED_TEMPLATE.formatted("pay_new", orderId).getBytes(StandardCharsets.UTF_8);
         webhookService.processPayload(body);
@@ -162,7 +162,7 @@ class WebhookServiceTest {
 
     @Test
     void processPayload_orderNotFound_doesNotThrow() {
-        when(bookingRepository.findByRazorpayOrderId("order_nonexistent")).thenReturn(Optional.empty());
+        when(bookingRepository.findByRazorpayOrderIdForUpdate("order_nonexistent")).thenReturn(Optional.empty());
 
         byte[] body = CAPTURED_TEMPLATE.formatted("pay_x", "order_nonexistent").getBytes(StandardCharsets.UTF_8);
         assertDoesNotThrow(() -> webhookService.processPayload(body));
@@ -191,7 +191,7 @@ class WebhookServiceTest {
 
         webhookService.processPayload(payload.getBytes(StandardCharsets.UTF_8));
 
-        verify(bookingRepository, never()).findByRazorpayOrderId(any());
+        verify(bookingRepository, never()).findByRazorpayOrderIdForUpdate(any());
         verify(bookingRepository, never()).save(any());
         verify(notificationService, never()).notifyBookingConfirmed(any());
     }
@@ -211,7 +211,7 @@ class WebhookServiceTest {
                 """;
         assertDoesNotThrow(() ->
                 webhookService.processPayload(payload.getBytes(StandardCharsets.UTF_8)));
-        verify(bookingRepository, never()).findByRazorpayOrderId(any());
+        verify(bookingRepository, never()).findByRazorpayOrderIdForUpdate(any());
     }
 
     @Test
@@ -240,7 +240,40 @@ class WebhookServiceTest {
                 }
                 """.formatted(orderId);
 
-        when(bookingRepository.findByRazorpayOrderId(orderId)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByRazorpayOrderIdForUpdate(orderId)).thenReturn(Optional.of(booking));
+
+        webhookService.processPayload(payload.getBytes(StandardCharsets.UTF_8));
+
+        verify(bookingRepository, never()).save(any());
+        verify(notificationService, never()).notifyBookingConfirmed(any());
+    }
+
+    @Test
+    void processPayload_missingAmount_doesNotConfirm() {
+        String orderId = "order_no_amount";
+        Booking booking = mock(Booking.class);
+        when(booking.getId()).thenReturn(UUID.randomUUID());
+        when(booking.getStatus()).thenReturn(BookingStatus.PENDING);
+        when(booking.getTotalAmount()).thenReturn(500000);
+
+        // payment.captured with no "amount" field — must be rejected, never confirmed
+        String payload = """
+                {
+                  "event": "payment.captured",
+                  "payload": {
+                    "payment": {
+                      "entity": {
+                        "id": "pay_no_amount",
+                        "order_id": "%s",
+                        "status": "captured",
+                        "currency": "INR"
+                      }
+                    }
+                  }
+                }
+                """.formatted(orderId);
+
+        when(bookingRepository.findByRazorpayOrderIdForUpdate(orderId)).thenReturn(Optional.of(booking));
 
         webhookService.processPayload(payload.getBytes(StandardCharsets.UTF_8));
 

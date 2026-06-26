@@ -13,7 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 @Configuration
-@ConditionalOnExpression("!'${spacebook.firebase.project-id:}'.isEmpty()")
+@ConditionalOnExpression("!'${spacebook.firebase.project-id:}'.isEmpty() or !'${FIREBASE_SERVICE_ACCOUNT_JSON:}'.isEmpty()")
 public class FirebaseConfig {
 
     @Value("${spacebook.firebase.project-id:}")
@@ -23,7 +23,9 @@ public class FirebaseConfig {
      * Initializes the Firebase application bean.
      *
      * <p>Uses credentials from {@code FIREBASE_SERVICE_ACCOUNT_JSON} when present, otherwise falls
-     * back to application default credentials, and configures the app with the injected project ID.
+     * back to application default credentials. The project ID is applied only when explicitly
+     * configured; otherwise it is derived from the credential source so initialization still
+     * succeeds when only credentials are available.
      *
      * @return the existing or newly initialized Firebase app
      * @throws IOException if credential loading fails
@@ -46,11 +48,12 @@ public class FirebaseConfig {
             credentials = GoogleCredentials.getApplicationDefault();
         }
 
-        FirebaseOptions options = FirebaseOptions.builder()
-                .setCredentials(credentials)
-                .setProjectId(projectId)
-                .build();
+        FirebaseOptions.Builder optionsBuilder = FirebaseOptions.builder()
+                .setCredentials(credentials);
+        if (projectId != null && !projectId.isBlank()) {
+            optionsBuilder.setProjectId(projectId);
+        }
 
-        return FirebaseApp.initializeApp(options);
+        return FirebaseApp.initializeApp(optionsBuilder.build());
     }
 }

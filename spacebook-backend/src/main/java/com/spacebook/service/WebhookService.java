@@ -11,6 +11,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -107,7 +109,7 @@ public class WebhookService {
             return;
         }
 
-        Optional<Booking> bookingOpt = bookingRepository.findByRazorpayOrderId(orderId);
+        Optional<Booking> bookingOpt = bookingRepository.findByRazorpayOrderIdForUpdate(orderId);
         if (bookingOpt.isEmpty()) {
             log.warn("No booking found for Razorpay order ID: {}", orderId);
             return;
@@ -124,9 +126,10 @@ public class WebhookService {
             return;
         }
 
-        // Cross-check captured amount against the booking record (spec §7.5)
-        if (payment.amount() != null && payment.amount() != booking.getTotalAmount()) {
-            log.error("Amount mismatch for booking {}: webhook={} paise, booking={} paise — rejecting",
+        // Cross-check captured amount against the booking record (spec §7.5).
+        // A missing amount is treated as a hard rejection — never confirm without a verified amount.
+        if (payment.amount() == null || payment.amount() != booking.getTotalAmount()) {
+            log.error("Missing or mismatched amount for booking {}: webhook={} paise, booking={} paise — rejecting",
                     booking.getId(), payment.amount(), booking.getTotalAmount());
             return;
         }
@@ -152,6 +155,28 @@ public class WebhookService {
                 booking.getTotalAmount(),
                 BookingStatus.CONFIRMED
         );
-        notificationService.notifyBookingConfirmed(ctx);
+        runAfterCommit(() -> notificationService.notifyBookingConfirmed(ctx));
+    }
+
+    /**
+     * Runs the given action only after the current transaction commits.
+     *
+     * <p>This prevents sending a confirmation notification for a booking whose transaction
+     * later rolls back. If no transaction is active (e.g. in unit tests) the action runs
+     * immediately.
+     *
+     * @param action the action to run after commit
+     */
+    private void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 }

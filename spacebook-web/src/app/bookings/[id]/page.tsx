@@ -40,7 +40,8 @@ export default function BookingDetailPage() {
   const { mutate: cancel, isPending: isCancelling } = useCancelBooking();
 
   const canCancel = booking?.status === 'pending' || booking?.status === 'confirmed';
-  const canReview = booking?.status === 'confirmed' || booking?.status === 'completed';
+  const isReviewable = booking?.status === 'confirmed' || booking?.status === 'completed';
+  const canReview = isReviewable && !booking?.hasReview;
 
   if (isLoading) {
     return (
@@ -195,6 +196,11 @@ export default function BookingDetailPage() {
           {canReview && (
             <div className="mb-4">
               <ReviewForm bookingId={booking.id} spaceId={booking.spaceId} />
+            </div>
+          )}
+          {isReviewable && booking.hasReview && (
+            <div className="bg-white border border-gray-200 rounded-sm px-4 py-3 mb-4">
+              <p className="text-sm text-gray-600">You&apos;ve already reviewed this booking.</p>
             </div>
           )}
 

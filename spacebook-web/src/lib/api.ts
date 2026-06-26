@@ -430,7 +430,8 @@ export const bookingsApi = {
           meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
         };
       }
-      return mockResponse(booking);
+      const hasReview = MOCK_REVIEWS.some(r => r.bookingId === booking.id);
+      return mockResponse({ ...booking, hasReview });
     }
     assertSafeId(id);
     return fetchApi(`/api/v1/bookings/${id}`);

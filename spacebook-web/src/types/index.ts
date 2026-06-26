@@ -123,6 +123,8 @@ export interface Booking {
   razorpayPaymentId: string | null;
   cancellationReason: string | null;
   cancelledAt: string | null;
+  /** Server-authoritative flag: whether this booking already has a review. */
+  hasReview?: boolean;
   space: Pick<Space, 'id' | 'title' | 'category' | 'city' | 'address' | 'coverPhotoUrl'> | null;
   guest: Pick<User, 'id' | 'fullName' | 'phone'> | null;
   createdAt: string;

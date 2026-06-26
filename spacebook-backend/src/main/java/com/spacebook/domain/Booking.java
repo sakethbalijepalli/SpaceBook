@@ -14,7 +14,9 @@ import java.util.UUID;
  * on (space_id, date, start_time, end_time) to prevent double-bookings.
  */
 @Entity
-@Table(name = "bookings", indexes = {
+@Table(name = "bookings",
+    uniqueConstraints = @UniqueConstraint(name = "uq_bookings_razorpay_order_id", columnNames = "razorpay_order_id"),
+    indexes = {
     @Index(name = "idx_bookings_guest_id", columnList = "guest_id"),
     @Index(name = "idx_bookings_space_id", columnList = "space_id"),
     @Index(name = "idx_bookings_status", columnList = "status"),

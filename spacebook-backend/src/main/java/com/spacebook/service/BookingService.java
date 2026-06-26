@@ -3,6 +3,7 @@ package com.spacebook.service;
 import com.spacebook.domain.*;
 import com.spacebook.dto.*;
 import com.spacebook.repository.BookingRepository;
+import com.spacebook.repository.ReviewRepository;
 import com.spacebook.repository.SpaceRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -10,6 +11,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -24,6 +27,7 @@ public class BookingService {
 
     private final BookingRepository bookingRepository;
     private final SpaceRepository spaceRepository;
+    private final ReviewRepository reviewRepository;
     private final SpaceService spaceService;
     private final NotificationService notificationService;
     private final int platformFeePercent;
@@ -33,6 +37,7 @@ public class BookingService {
      *
      * @param bookingRepository   the booking repository
      * @param spaceRepository     the space repository
+     * @param reviewRepository    the review repository (used to derive whether a booking has a review)
      * @param spaceService        the space service
      * @param notificationService the notification service
      * @param platformFeePercent  the platform fee percentage used for pricing calculations
@@ -40,11 +45,13 @@ public class BookingService {
     public BookingService(
             BookingRepository bookingRepository,
             SpaceRepository spaceRepository,
+            ReviewRepository reviewRepository,
             SpaceService spaceService,
             NotificationService notificationService,
             @Value("${spacebook.platform.fee-percent:10}") int platformFeePercent) {
         this.bookingRepository = bookingRepository;
         this.spaceRepository = spaceRepository;
+        this.reviewRepository = reviewRepository;
         this.spaceService = spaceService;
         this.notificationService = notificationService;
         this.platformFeePercent = platformFeePercent;
@@ -176,9 +183,29 @@ public class BookingService {
                 saved.getTotalAmount(),
                 cancelStatus
         );
-        notificationService.notifyBookingCancelled(ctx);
+        runAfterCommit(() -> notificationService.notifyBookingCancelled(ctx));
 
         return convertToDto(saved);
+    }
+
+    /**
+     * Runs the given action only after the current transaction commits, so a cancellation
+     * notification is never sent for a booking whose transaction later rolls back. If no
+     * transaction is active (e.g. in unit tests) the action runs immediately.
+     *
+     * @param action the action to run after commit
+     */
+    private void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -258,6 +285,7 @@ public class BookingService {
                 .hostPayout(booking.getHostPayout())
                 .status(booking.getStatus())
                 .razorpayOrderId(booking.getRazorpayOrderId())
+                .hasReview(reviewRepository.existsByBookingId(booking.getId()))
                 .space(spaceDto)
                 .guest(guestDto)
                 .build();
