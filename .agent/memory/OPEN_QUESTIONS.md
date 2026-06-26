@@ -61,3 +61,56 @@
 - Frontend booking flow mocks the Razorpay window and immediately calls `/bookings/{id}/confirm`
 
 **Risk note:** CRITICAL — payment processing. Requires human setup and production testing.
+
+---
+
+## OQ-004: Deferred CodeRabbit Review Findings (architectural / HIGH-risk)
+
+**Status:** Surfaced by CodeRabbit on PR #1. The 24 low-risk findings were fixed and pushed
+(commit `fix: address CodeRabbit review findings`). The 8 below are architecturally significant
+or HIGH-risk per AGENTS.md and are **held for human decision** — not auto-applied.
+
+### Payment-webhook integrity (HIGH — pairs with OQ-003)
+1. **Atomic webhook idempotency** (`WebhookService.handlePaymentCaptured`): the read/check/save path
+   is not atomic, so two concurrent `payment.captured` deliveries can both observe `PENDING` and both
+   confirm + notify. Fix needs a pessimistic-lock query
+   (`@Lock(PESSIMISTIC_WRITE)` `findByRazorpayOrderIdForUpdate`) used inside the transaction.
+2. **Unique constraint on `razorpay_order_id`** (`BookingRepository` / `Booking` entity): the column is
+   plain nullable; duplicate rows would make `findByRazorpayOrderId` throw
+   `IncorrectResultSizeDataAccessException`. Needs a DB-level unique constraint = **Flyway migration**
+   (MEDIUM: DB migration). Best done together with #1.
+
+### Auth / session boundary (HIGH)
+3. **CSRF boundary for cookie auth** (`JwtAuthenticationFilter`): `sb_access_token` is accepted from a
+   cookie while CSRF is disabled and the cookie can be `SameSite=None`. State-changing endpoints need
+   CSRF/origin validation, or browser mutations should use the `Authorization` header. Requires a
+   deliberate auth-design decision.
+4. **Firebase Admin init gating** (`FirebaseConfig`): init is gated on `spacebook.firebase.project-id`
+   alone, so when only `FIREBASE_SERVICE_ACCOUNT_JSON`/ADC credentials are present, no default
+   `FirebaseApp` is created and `FirebaseAuth.getInstance()` fails at runtime. Needs credential-aware
+   gating, verified against real Firebase config.
+
+### Booking/notification semantics (MEDIUM)
+5. **Admin cancellation attribution** (`BookingService`): `isGuest ? CANCELLED_GUEST : CANCELLED_HOST`
+   collapses admin-initiated cancellations into `CANCELLED_HOST`, mis-stating the actor for
+   refund/reporting. Needs an explicit admin status or a cancellation-actor field — **tied to OQ-002**
+   (admin role not yet implemented, so currently latent).
+6. **Notify after commit** (`BookingService.cancel`): `notifyBookingCancelled(ctx)` runs inside the
+   `@Transactional` method, so a rollback after dispatch could send a cancellation email/SMS for a
+   booking that stayed unchanged. Move to an `AFTER_COMMIT` event / `TransactionSynchronization`.
+
+### Review eligibility (MEDIUM)
+7. **Server-authoritative review gate** (`bookings/[id]/page.tsx`): review eligibility is gated only on
+   booking status + `ReviewForm`'s local `submitted` flag, so the form reappears after refresh and
+   invites a duplicate review. Needs a booking-level `hasReview`/`reviewId` field from the backend and
+   `canReview` derived from it (backend contract change).
+
+### Mock fidelity (LOW risk, but ripple-prone — not "small")
+8. **Mock host identity** (`api.ts`): `verifyFirebaseToken()` returns `mock-user-1` while seeded
+   listings use `u-002`/`u-003` and `getMySpaces()` doesn't filter by host, so the mock Host Dashboard
+   shows other hosts' listings. A clean fix (seed a host id for the mock user + filter `getMySpaces`)
+   risks emptying the demo dashboard and destabilizing the passing E2E, so it's held rather than rushed.
+
+**Recommended next step:** tackle #1+#2 together (payment integrity, but only meaningful once OQ-003
+Razorpay is live), #3/#4 as a focused auth-hardening pass, and #6/#7 as small backend-contract additions.
+#5 waits on OQ-002. #8 is cosmetic to the mock demo.
