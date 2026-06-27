@@ -21,6 +21,9 @@ const statusFilters: { value: BookingStatus | 'all'; label: string }[] = [
   { value: 'pending', label: 'Pending' },
 ];
 
+/**
+ * Renders the bookings page with status filters and booking details.
+ */
 export default function BookingsPage() {
   const [filter, setFilter] = useState<BookingStatus | 'all'>('all');
 
@@ -104,9 +107,10 @@ export default function BookingsPage() {
           ) : (
             <div className="space-y-4">
               {filtered.map((booking, index) => (
-                <div
+                <Link
                   key={booking.id}
-                  className="bg-white border border-gray-200 rounded-sm p-5 hover:border-violet-200 transition-all animate-fade-in"
+                  href={`/bookings/${booking.id}`}
+                  className="block bg-white border border-gray-200 rounded-sm p-5 hover:border-violet-200 transition-all animate-fade-in"
                   style={{ animationDelay: `${index * 50}ms` }}
                 >
                   <div className="flex flex-col sm:flex-row gap-4">
@@ -160,7 +164,7 @@ export default function BookingsPage() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           )}

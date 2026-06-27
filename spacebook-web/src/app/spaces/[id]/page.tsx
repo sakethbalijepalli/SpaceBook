@@ -7,11 +7,10 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import Button from '@/components/ui/Button';
-import Badge from '@/components/ui/Badge';
 import { bookingsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { useSpaceDetail, useSpaceReviews, useSpaceAvailability } from '@/hooks/useSpaces';
-import { CATEGORY_LABELS, CITY_LABELS } from '@/types';
+import { CATEGORY_LABELS } from '@/types';
 import { formatINR, formatSlot, getCategoryEmoji, cn } from '@/lib/utils';
 import { Star, MapPin, Users, Clock, ChevronLeft, Calendar,
   Wifi, Car, Wind, Music, Camera, Mic,
@@ -30,6 +29,13 @@ const amenityIcons: Record<string, React.ReactNode> = {
   'Dynamic Mics': <Mic className="w-4 h-4" />,
 };
 
+/**
+ * Renders the space details page and booking flow.
+ *
+ * Shows space information, reviews, available time slots, and initiates booking checkout for the selected date.
+ *
+ * @returns The space detail page UI.
+ */
 export default function SpaceDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -103,6 +109,16 @@ export default function SpaceDetailPage() {
     }
 
     if (selectedSlots.length === 0) return;
+
+    // Validate payment config BEFORE creating a booking, so a misconfigured frontend can't
+    // leave a pending booking / held slot with no way to open checkout.
+    const isMockMode = !process.env.NEXT_PUBLIC_API_URL;
+    const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? '';
+    if (!isMockMode && !razorpayKey) {
+      alert('Payments are not configured yet. Please try again later.');
+      return;
+    }
+
     setIsBooking(true);
 
     try {
@@ -131,12 +147,12 @@ export default function SpaceDetailPage() {
 
       const { bookingId, razorpayOrderId, amount } = res.data;
 
-      // Check if we are in mock mode (env-flag only — do NOT use razorpayOrderId prefix
-      // to decide flow, as that string could be crafted to spoof the check).
-      if (!process.env.NEXT_PUBLIC_API_URL) {
+      // Mock mode (env-flag only — do NOT use razorpayOrderId prefix to decide flow,
+      // as that string could be crafted to spoof the check).
+      if (isMockMode) {
         const confirmRes = await bookingsApi.confirm(bookingId, 'pay_mock_' + Date.now());
         if (confirmRes.success) {
-          router.push('/bookings');
+          router.push(`/bookings/${bookingId}`);
         } else {
           alert('Failed to confirm mock booking');
         }
@@ -144,7 +160,7 @@ export default function SpaceDetailPage() {
         return;
       }
 
-      // Real Razorpay Checkout
+      // Real Razorpay Checkout (key already validated before booking creation).
       const loaded = await loadRazorpay();
       if (!loaded) {
         alert('Failed to load Razorpay payment gateway');
@@ -153,7 +169,7 @@ export default function SpaceDetailPage() {
       }
 
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_default',
+        key: razorpayKey,
         amount: amount,
         currency: 'INR',
         name: 'SpaceBook India',
@@ -166,8 +182,9 @@ export default function SpaceDetailPage() {
         }) {
           const confirmRes = await bookingsApi.confirm(bookingId, response.razorpay_payment_id);
           if (confirmRes.success) {
-            router.push('/bookings');
+            router.push(`/bookings/${bookingId}`);
           } else {
+            setIsBooking(false);
             alert('Payment confirmation failed. Please contact support.');
           }
         },

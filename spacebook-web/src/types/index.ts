@@ -123,6 +123,8 @@ export interface Booking {
   razorpayPaymentId: string | null;
   cancellationReason: string | null;
   cancelledAt: string | null;
+  /** Server-authoritative flag: whether this booking already has a review. */
+  hasReview?: boolean;
   space: Pick<Space, 'id' | 'title' | 'category' | 'city' | 'address' | 'coverPhotoUrl'> | null;
   guest: Pick<User, 'id' | 'fullName' | 'phone'> | null;
   createdAt: string;
@@ -193,7 +195,6 @@ export interface TimeSlot {
 
 export interface AuthState {
   user: User | null;
-  accessToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
 }
@@ -213,6 +214,12 @@ export interface AuthTokens {
   expiresIn: number;
 }
 
+export interface AuthLoginResponse {
+  user: User;
+  isNewUser: boolean;
+  expiresIn: number;
+}
+
 // ─── Booking Create ─────────────────────────────────────────
 
 export interface BookingCreateRequest {
@@ -227,4 +234,56 @@ export interface BookingCreateResponse {
   razorpayOrderId: string;
   amount: number;    // paise
   currency: string;
+}
+
+// ─── Review Create ───────────────────────────────────────────
+
+export interface CreateReviewRequest {
+  bookingId: string;
+  rating: number;       // 1–5
+  comment: string | null;
+}
+
+// ─── Profile Update ──────────────────────────────────────────
+
+export interface UpdateProfileRequest {
+  fullName: string;
+  email?: string | null;
+}
+
+// ─── Space Create ────────────────────────────────────────────
+
+export interface CreateSpaceRequest {
+  title: string;
+  category: SpaceCategory;
+  city: City;
+  address: string;
+  description: string;
+  pricePerHour: number;   // paise
+  minHours: number;
+  maxCapacity: number;
+  amenities: string[];
+  rules: string | null;
+  availabilityWindows: { dayOfWeek: number; openTime: string; closeTime: string }[];
+  photos: { url: string; isCover: boolean; sortOrder: number }[];
+  coverPhotoUrl: string | null;
+}
+
+/** Result of presigning a direct-to-S3 photo upload. */
+export interface PresignResponse {
+  uploadUrl: string;
+  publicUrl: string;
+  key: string;
+  expiresInSeconds: number;
+}
+
+/** An admin audit-trail entry, as returned by the admin audit-log endpoint. */
+export interface AuditLogEntry {
+  id: string;
+  actorId: string;
+  actorName: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  createdAt: string;
 }

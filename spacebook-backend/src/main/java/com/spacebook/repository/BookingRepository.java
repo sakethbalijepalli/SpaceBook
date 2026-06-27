@@ -2,9 +2,11 @@ package com.spacebook.repository;
 
 import com.spacebook.domain.Booking;
 import com.spacebook.domain.BookingStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -12,17 +14,48 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Data access for {@link Booking} entities, including overlap detection and locked lookups.
+ */
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
-    Page<Booking> findByGuestIdOrderByCreatedAtDesc(UUID guestId, Pageable pageable);
+    /**
+     * Finds a booking by its Razorpay order ID, acquiring a pessimistic write lock.
+     *
+     * <p>Used by webhook processing so the status check and confirmation happen atomically:
+     * concurrent {@code payment.captured} deliveries for the same order are serialised and
+     * cannot both observe {@code PENDING} and confirm twice.
+     *
+     * @param orderId the Razorpay order ID
+     * @return the matching booking, if present
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.razorpayOrderId = :orderId")
+    Optional<Booking> findByRazorpayOrderIdForUpdate(@Param("orderId") String orderId);
 
-    Page<Booking> findBySpaceHostIdOrderByCreatedAtDesc(UUID hostId, Pageable pageable);
+    /**
+ * Retrieves bookings for a guest ordered by creation time in descending order.
+ *
+ * @param guestId  the guest identifier
+ * @return         a page of bookings for the specified guest, ordered by most recent first
+ */
+Page<Booking> findByGuestIdOrderByCreatedAtDesc(UUID guestId, Pageable pageable);
 
+    /**
+ * Retrieves bookings for a host ordered by creation time.
+ *
+ * @return a page of bookings for the specified host, sorted by {@code createdAt} in descending order
+ */
+Page<Booking> findBySpaceHostIdOrderByCreatedAtDesc(UUID hostId, Pageable pageable);
+
+    /** Returns all bookings for the given space on the given date. */
     List<Booking> findBySpaceIdAndBookingDate(UUID spaceId, LocalDate date);
 
+    /** Returns bookings for the given space and date whose status is in the supplied set. */
     List<Booking> findBySpaceIdAndBookingDateAndStatusIn(UUID spaceId, LocalDate date, List<BookingStatus> statuses);
 
     /**

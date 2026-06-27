@@ -3,10 +3,12 @@ package com.spacebook.service;
 import com.spacebook.domain.*;
 import com.spacebook.dto.*;
 import com.spacebook.repository.BookingRepository;
+import com.spacebook.repository.ReviewRepository;
 import com.spacebook.repository.SpaceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -32,7 +34,16 @@ class BookingServiceTest {
     private SpaceRepository spaceRepository;
 
     @Mock
+    private ReviewRepository reviewRepository;
+
+    @Mock
     private SpaceService spaceService;
+
+    @Mock
+    private NotificationService notificationService;
+
+    @Mock
+    private RazorpayOrderService razorpayOrderService;
 
     private BookingService bookingService;
 
@@ -44,7 +55,7 @@ class BookingServiceTest {
 
     @BeforeEach
     void setUp() {
-        bookingService = new BookingService(bookingRepository, spaceRepository, spaceService, 10);
+        bookingService = new BookingService(bookingRepository, spaceRepository, reviewRepository, spaceService, notificationService, razorpayOrderService, 10);
 
         guest = User.builder()
                 .id(UUID.randomUUID())
@@ -99,6 +110,9 @@ class BookingServiceTest {
             b.setId(bookingId);
             return b;
         });
+        // No keys configured -> the service returns a mock order id (default local behavior).
+        when(razorpayOrderService.createOrder(anyInt(), eq("INR"), anyString()))
+                .thenReturn("order_mock_test1234567");
 
         BookingCreateResponse response = bookingService.createBooking(request, guest);
 
@@ -249,6 +263,10 @@ class BookingServiceTest {
             assertEquals("Plans changed", b.getCancellationReason());
             return true;
         }));
+        ArgumentCaptor<BookingNotificationContext> ctxCaptor =
+                ArgumentCaptor.forClass(BookingNotificationContext.class);
+        verify(notificationService).notifyBookingCancelled(ctxCaptor.capture());
+        assertEquals(BookingStatus.CANCELLED_GUEST, ctxCaptor.getValue().status());
     }
 
     @Test
@@ -273,6 +291,10 @@ class BookingServiceTest {
             assertEquals("Studio maintenance", b.getCancellationReason());
             return true;
         }));
+        ArgumentCaptor<BookingNotificationContext> ctxCaptor =
+                ArgumentCaptor.forClass(BookingNotificationContext.class);
+        verify(notificationService).notifyBookingCancelled(ctxCaptor.capture());
+        assertEquals(BookingStatus.CANCELLED_HOST, ctxCaptor.getValue().status());
     }
 
     @Test
@@ -290,6 +312,7 @@ class BookingServiceTest {
 
         assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(bookingId, "Hacker try", stranger));
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(notificationService, never()).notifyBookingCancelled(any());
     }
 
     @Test
@@ -305,6 +328,7 @@ class BookingServiceTest {
 
         assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(bookingId, "Cannot cancel completed", guest));
         verify(bookingRepository, never()).save(any(Booking.class));
+        verify(notificationService, never()).notifyBookingCancelled(any());
     }
 
     @Test

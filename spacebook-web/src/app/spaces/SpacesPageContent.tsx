@@ -9,7 +9,6 @@ import Button from '@/components/ui/Button';
 import { useSpacesSearch } from '@/hooks/useSpaces';
 import { CITY_LABELS, CATEGORY_LABELS } from '@/types';
 import type { City, SpaceCategory, SpaceSearchParams } from '@/types';
-import { cn } from '@/lib/utils';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 
 const cities = Object.entries(CITY_LABELS) as [City, string][];
@@ -21,6 +20,9 @@ const sortOptions = [
   { value: 'rating', label: 'Top Rated' },
 ] as const;
 
+/**
+ * Renders the browse-spaces page with city, category, and sort filters over the search results.
+ */
 export default function SpacesPageContent() {
   const searchParams = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);

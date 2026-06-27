@@ -24,13 +24,14 @@ public class SpaceDto {
     private List<String> amenities;
     private String rules;
     private boolean active;
+    private boolean approved;
     private Double averageRating;
     private int reviewCount;
     private UserDto host;
 
     public SpaceDto() {}
 
-    public SpaceDto(UUID id, String title, String description, SpaceCategory category, City city, String address, Double latitude, Double longitude, int pricePerHour, int minHours, int maxCapacity, String coverPhotoUrl, List<SpacePhotoDto> photos, List<AvailabilityWindowDto> availabilityWindows, List<String> amenities, String rules, boolean active, Double averageRating, int reviewCount, UserDto host) {
+    public SpaceDto(UUID id, String title, String description, SpaceCategory category, City city, String address, Double latitude, Double longitude, int pricePerHour, int minHours, int maxCapacity, String coverPhotoUrl, List<SpacePhotoDto> photos, List<AvailabilityWindowDto> availabilityWindows, List<String> amenities, String rules, boolean active, boolean approved, Double averageRating, int reviewCount, UserDto host) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -48,6 +49,7 @@ public class SpaceDto {
         this.amenities = amenities;
         this.rules = rules;
         this.active = active;
+        this.approved = approved;
         this.averageRating = averageRating;
         this.reviewCount = reviewCount;
         this.host = host;
@@ -105,6 +107,9 @@ public class SpaceDto {
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
 
+    public boolean isApproved() { return approved; }
+    public void setApproved(boolean approved) { this.approved = approved; }
+
     public Double getAverageRating() { return averageRating; }
     public void setAverageRating(Double averageRating) { this.averageRating = averageRating; }
 
@@ -137,6 +142,7 @@ public class SpaceDto {
         private List<String> amenities;
         private String rules;
         private boolean active;
+        private boolean approved;
         private Double averageRating;
         private int reviewCount;
         private UserDto host;
@@ -158,12 +164,13 @@ public class SpaceDto {
         public SpaceDtoBuilder amenities(List<String> amenities) { this.amenities = amenities; return this; }
         public SpaceDtoBuilder rules(String rules) { this.rules = rules; return this; }
         public SpaceDtoBuilder active(boolean active) { this.active = active; return this; }
+        public SpaceDtoBuilder approved(boolean approved) { this.approved = approved; return this; }
         public SpaceDtoBuilder averageRating(Double averageRating) { this.averageRating = averageRating; return this; }
         public SpaceDtoBuilder reviewCount(int reviewCount) { this.reviewCount = reviewCount; return this; }
         public SpaceDtoBuilder host(UserDto host) { this.host = host; return this; }
 
         public SpaceDto build() {
-            return new SpaceDto(id, title, description, category, city, address, latitude, longitude, pricePerHour, minHours, maxCapacity, coverPhotoUrl, photos, availabilityWindows, amenities, rules, active, averageRating, reviewCount, host);
+            return new SpaceDto(id, title, description, category, city, address, latitude, longitude, pricePerHour, minHours, maxCapacity, coverPhotoUrl, photos, availabilityWindows, amenities, rules, active, approved, averageRating, reviewCount, host);
         }
     }
 

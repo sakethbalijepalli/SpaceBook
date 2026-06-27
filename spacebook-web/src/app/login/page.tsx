@@ -6,13 +6,15 @@ import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
 import { useAuthStore } from '@/lib/auth';
 import { normalizePhone } from '@/lib/utils';
 import { ChevronLeft, Phone, Shield } from 'lucide-react';
 
 type Step = 'phone' | 'otp';
 
+/**
+ * Renders the phone-number login page with OTP verification.
+ */
 export default function LoginPage() {
   const router = useRouter();
   const { sendOtp, login, isLoading } = useAuthStore();
@@ -28,11 +30,16 @@ export default function LoginPage() {
       return;
     }
     const normalized = normalizePhone(phone);
-    const success = await sendOtp(normalized);
-    if (success) {
+    const result = await sendOtp(normalized);
+    if (result.ok) {
       setStep('otp');
     } else {
-      setError('Failed to send OTP. Please try again.');
+      const messages: Record<string, string> = {
+        'auth/too-many-requests':    'Too many attempts. Please try again later.',
+        'auth/invalid-phone-number': 'Invalid phone number format.',
+        'auth/captcha-check-failed': 'reCAPTCHA check failed. Please retry.',
+      };
+      setError(messages[result.errorCode ?? ''] ?? 'Failed to send OTP. Please try again.');
     }
   };
 
@@ -42,12 +49,16 @@ export default function LoginPage() {
       setError('Please enter the 6-digit OTP');
       return;
     }
-    const normalized = normalizePhone(phone);
-    const success = await login(normalized, otp);
-    if (success) {
+    const result = await login(otp);
+    if (result.ok) {
       router.push('/');
     } else {
-      setError('Invalid OTP. Please try again.');
+      const messages: Record<string, string> = {
+        'auth/invalid-verification-code': 'Incorrect OTP. Please check and retry.',
+        'auth/code-expired':              'OTP has expired. Please request a new one.',
+        'auth/session-expired':           'Session expired. Please request a new OTP.',
+      };
+      setError(messages[result.errorCode ?? ''] ?? 'Invalid OTP. Please try again.');
     }
   };
 
@@ -114,7 +125,7 @@ export default function LoginPage() {
 
                 <div className="flex items-center space-x-2 text-xs text-gray-400 justify-center">
                   <Shield className="w-3.5 h-3.5" />
-                  <span>OTP sent via WhatsApp + SMS</span>
+                  <span>OTP sent via SMS by Firebase</span>
                 </div>
               </div>
             ) : (
@@ -181,6 +192,9 @@ export default function LoginPage() {
       </main>
 
       <Footer />
+
+      {/* Invisible reCAPTCHA anchor required by Firebase phone auth SDK */}
+      <div id="recaptcha-container" />
     </>
   );
 }

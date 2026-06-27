@@ -27,18 +27,25 @@ interface AuthGuardProps {
   role?: UserRole;
 }
 
+/**
+ * Protects a route by requiring authentication and, optionally, a matching user role.
+ *
+ * @param children - Content to render when access is granted
+ * @param role - Required user role for access
+ */
 export default function AuthGuard({ children, role }: AuthGuardProps) {
   const router = useRouter();
-  const { isAuthenticated, user, hydrate } = useAuthStore();
+  // `isHydrated` is owned by the Zustand store and flipped true inside hydrate(),
+  // so we never call a React setState synchronously from an effect here. On
+  // client-side navigation the store is already hydrated, so there is no flash.
+  const { isAuthenticated, user, hydrate, isHydrated } = useAuthStore();
 
-  // Hydrate auth state from storage on mount.
   useEffect(() => {
     hydrate();
   }, [hydrate]);
 
   useEffect(() => {
-    // Wait for hydration before checking auth state.
-    if (typeof window === 'undefined') return;
+    if (!isHydrated) return; // wait until hydration completes before redirecting
 
     if (!isAuthenticated) {
       router.replace('/login');
@@ -48,16 +55,11 @@ export default function AuthGuard({ children, role }: AuthGuardProps) {
     if (role && user?.role !== role) {
       router.replace('/login');
     }
-  }, [isAuthenticated, user, role, router]);
+  }, [isAuthenticated, user, role, router, isHydrated]);
 
-  // While redirecting, render nothing (prevents flash of protected content).
-  if (!isAuthenticated) {
-    return null;
-  }
-
-  if (role && user?.role !== role) {
-    return null;
-  }
+  // Render nothing while hydrating or when access is denied.
+  if (!isHydrated || !isAuthenticated) return null;
+  if (role && user?.role !== role) return null;
 
   return <>{children}</>;
 }

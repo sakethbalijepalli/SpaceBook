@@ -5,26 +5,34 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import AuthGuard from '@/components/layout/AuthGuard';
 import Button from '@/components/ui/Button';
-import Badge from '@/components/ui/Badge';
+import HostListings from '@/components/host/HostListings';
+import HostBookingsList from '@/components/host/HostBookingsList';
 import { useHostBookings } from '@/hooks/useBookings';
-// TODO(#__): Replace with a host-scoped API call (e.g. spacesApi.getMySpaces()).
-// Importing MOCK_SPACES directly for stat display is an architectural shortcut.
-import { MOCK_SPACES } from '@/lib/mock-data';
-import { formatINR, formatDate, getCategoryEmoji } from '@/lib/utils';
+import { useMySpaces } from '@/hooks/useSpaces';
+import { formatINR } from '@/lib/utils';
 import {
-  BarChart3, Calendar, DollarSign, Building2,
-  ArrowRight, Plus, TrendingUp,
+  Calendar, DollarSign, Building2,
+  Plus,
 } from 'lucide-react';
 
+/**
+ * Renders the host dashboard page.
+ *
+ * @returns The host dashboard layout with summary stats, listings, and bookings sections.
+ */
 export default function HostDashboard() {
-  // TanStack Query — replaces the manual useEffect load.
-  const { data, isLoading } = useHostBookings();
-  const bookings = data?.items ?? [];
+  const { data: bookingsData } = useHostBookings();
+  const { data: spacesData } = useMySpaces();
 
-  // Derived stats
-  const totalRevenue = bookings.reduce((sum, b) => sum + b.hostPayout, 0);
+  const bookings = bookingsData?.items ?? [];
+  const spaces = spacesData?.items ?? [];
+
+  const revenueBookings = bookings.filter(
+    b => b.status === 'confirmed' || b.status === 'completed',
+  );
+  const totalRevenue = revenueBookings.reduce((sum, b) => sum + b.hostPayout, 0);
   const confirmedBookings = bookings.filter(b => b.status === 'confirmed').length;
-  const activeListings = MOCK_SPACES.filter(s => s.isActive).length;
+  const activeListings = spaces.filter(s => s.isActive).length;
 
   return (
     <AuthGuard role="host">
@@ -64,11 +72,9 @@ export default function HostDashboard() {
               <p className="font-mono text-2xl font-semibold text-gray-900">
                 {formatINR(totalRevenue)}
               </p>
-              <div className="flex items-center mt-2 text-xs text-green-600">
-                <TrendingUp className="w-3 h-3 mr-1" />
-                <span className="font-mono font-medium">+12%</span>
-                <span className="text-gray-400 ml-1">from last month</span>
-              </div>
+              <p className="text-xs text-gray-400 mt-2">
+                from <span className="font-mono font-medium text-gray-600">{revenueBookings.length}</span> confirmed &amp; completed bookings
+              </p>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-sm p-5">
@@ -106,67 +112,10 @@ export default function HostDashboard() {
             </div>
           </div>
 
-          {/* Recent Bookings */}
-          <div className="bg-white border border-gray-200 rounded-sm">
-            <div className="flex items-center justify-between p-5 border-b border-gray-100">
-              <h2 className="font-display font-semibold text-gray-900">
-                Recent Bookings
-              </h2>
-              <span className="text-xs text-gray-400">
-                Showing last <span className="font-mono">{bookings.length}</span>
-              </span>
-            </div>
-
-            {isLoading ? (
-              <div className="p-5 space-y-4">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="flex items-center gap-4">
-                    <div className="w-10 h-10 skeleton rounded-sm" />
-                    <div className="flex-1 space-y-2">
-                      <div className="h-4 w-36 skeleton rounded-sm" />
-                      <div className="h-3 w-48 skeleton rounded-sm" />
-                    </div>
-                    <div className="h-5 w-20 skeleton rounded-sm" />
-                  </div>
-                ))}
-              </div>
-            ) : bookings.length === 0 ? (
-              <div className="text-center py-12">
-                <BarChart3 className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                <p className="text-sm text-gray-500">No bookings yet</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-gray-100">
-                {bookings.map((booking) => (
-                  <div
-                    key={booking.id}
-                    className="flex items-center gap-4 p-5 hover:bg-gray-50 transition-colors"
-                  >
-                    <div className="w-10 h-10 bg-violet-50 rounded-sm flex items-center justify-center flex-shrink-0">
-                      <span className="text-lg">
-                        {booking.space ? getCategoryEmoji(booking.space.category) : '🏢'}
-                      </span>
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">
-                        {booking.guest?.fullName || 'Guest'}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {booking.space?.title} · {formatDate(booking.startTime)}
-                      </p>
-                    </div>
-
-                    <div className="text-right flex-shrink-0">
-                      <p className="font-mono text-sm font-medium text-gray-900">
-                        {formatINR(booking.hostPayout)}
-                      </p>
-                      <Badge status={booking.status} className="mt-1" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+          {/* Listings & Bookings Sections */}
+          <div className="space-y-6">
+            <HostListings />
+            <HostBookingsList />
           </div>
         </div>
       </main>

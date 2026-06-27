@@ -60,13 +60,9 @@ export function useBooking(id: string) {
 // ─── Mutations ───────────────────────────────────────────────
 
 /**
- * Cancel a booking with an optimistic update.
+ * Cancels a booking.
  *
- * On call:
- *   1. Snapshot the current guest bookings list.
- *   2. Immediately patch the item's status to 'cancelled_guest' in the cache.
- *   3. On error, roll back to the snapshot.
- *   4. On success or error, invalidate so the server state is re-fetched.
+ * @returns A mutation for cancelling a booking by ID and reason.
  */
 export function useCancelBooking() {
   const queryClient = useQueryClient();
@@ -110,6 +106,56 @@ export function useCancelBooking() {
     onSettled: (_data, _err, { id }) => {
       // Always refetch to get the authoritative server state
       queryClient.invalidateQueries({ queryKey: queryKeys.bookings.my() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.bookings.byId(id) });
+    },
+  });
+}
+
+/**
+ * Declines a booking on the host side and updates booking caches.
+ *
+ * @returns The mutation object for declining a booking.
+ */
+export function useDeclineBooking() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const res = await bookingsApi.cancel(id, reason);
+      if (!res.success) throw new Error(res.error?.message ?? 'Could not decline booking');
+      return res;
+    },
+
+    onMutate: async ({ id }) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.bookings.hostAll() });
+
+      const previous = queryClient.getQueryData<PaginatedResponse<Booking>>(
+        queryKeys.bookings.hostAll()
+      );
+
+      if (previous) {
+        queryClient.setQueryData<PaginatedResponse<Booking>>(
+          queryKeys.bookings.hostAll(),
+          {
+            ...previous,
+            items: previous.items.map((b) =>
+              b.id === id ? { ...b, status: 'cancelled_host' as const } : b
+            ),
+          }
+        );
+      }
+
+      return { previous };
+    },
+
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(queryKeys.bookings.hostAll(), context.previous);
+      }
+    },
+
+    onSettled: (_data, _err, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.bookings.hostAll() });
       queryClient.invalidateQueries({ queryKey: queryKeys.bookings.byId(id) });
     },
   });

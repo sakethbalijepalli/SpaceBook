@@ -119,6 +119,18 @@ class SpaceServiceTest {
     }
 
     @Test
+    void getHostSpaces_returnsHostOwnedSpaces() {
+        when(spaceRepository.findByHostId(host.getId())).thenReturn(List.of(space));
+        when(availabilityWindowRepository.findBySpaceId(spaceId)).thenReturn(Collections.emptyList());
+
+        PaginatedResponse<SpaceDto> res = spaceService.getHostSpaces(host);
+
+        assertEquals(1, res.getItems().size());
+        assertEquals("Creative Studio", res.getItems().get(0).getTitle());
+        assertFalse(res.isHasMore());
+    }
+
+    @Test
     void getAvailability_openDay_shouldGenerateAndMarkOverlaps() {
         LocalDate date = LocalDate.of(2026, 6, 15); // Monday
         when(spaceRepository.findById(spaceId)).thenReturn(Optional.of(space));

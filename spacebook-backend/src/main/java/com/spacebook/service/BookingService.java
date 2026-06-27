@@ -3,6 +3,7 @@ package com.spacebook.service;
 import com.spacebook.domain.*;
 import com.spacebook.dto.*;
 import com.spacebook.repository.BookingRepository;
+import com.spacebook.repository.ReviewRepository;
 import com.spacebook.repository.SpaceRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -10,6 +11,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -19,25 +22,58 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Application service for creating, confirming, cancelling, and querying bookings, including pricing
+ * and post-commit notification dispatch.
+ */
 @Service
 public class BookingService {
 
     private final BookingRepository bookingRepository;
     private final SpaceRepository spaceRepository;
+    private final ReviewRepository reviewRepository;
     private final SpaceService spaceService;
+    private final NotificationService notificationService;
+    private final RazorpayOrderService razorpayOrderService;
     private final int platformFeePercent;
 
+    /**
+     * Creates a booking service with its repositories, notification support, and pricing configuration.
+     *
+     * @param bookingRepository    the booking repository
+     * @param spaceRepository      the space repository
+     * @param reviewRepository     the review repository (used to derive whether a booking has a review)
+     * @param spaceService         the space service
+     * @param notificationService  the notification service
+     * @param razorpayOrderService the Razorpay order service used to create payment orders
+     * @param platformFeePercent   the platform fee percentage used for pricing calculations
+     */
     public BookingService(
             BookingRepository bookingRepository,
             SpaceRepository spaceRepository,
+            ReviewRepository reviewRepository,
             SpaceService spaceService,
+            NotificationService notificationService,
+            RazorpayOrderService razorpayOrderService,
             @Value("${spacebook.platform.fee-percent:10}") int platformFeePercent) {
         this.bookingRepository = bookingRepository;
         this.spaceRepository = spaceRepository;
+        this.reviewRepository = reviewRepository;
         this.spaceService = spaceService;
+        this.notificationService = notificationService;
+        this.razorpayOrderService = razorpayOrderService;
         this.platformFeePercent = platformFeePercent;
     }
 
+    /**
+     * Creates a pending booking after validating availability, then computes pricing and a payment order.
+     *
+     * @param request the booking request with space, times, and duration
+     * @param guest   the user making the booking
+     * @return the created booking with its payment order details
+     * @throws IllegalArgumentException if the space is missing, inactive, or the duration is too short
+     * @throws IllegalStateException    if the requested slot overlaps an existing booking
+     */
     @Transactional
     public BookingCreateResponse createBooking(BookingCreateRequest request, User guest) {
         Space space = spaceRepository.findByIdForUpdate(request.getSpaceId())
@@ -73,8 +109,9 @@ public class BookingService {
         int platformFee = (totalAmount * platformFeePercent) / 100;
         int hostPayout = totalAmount - platformFee;
 
-        // Generate mock Razorpay Order
-        String razorpayOrderId = "order_mock_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+        // Create a Razorpay order (real in test/live mode, mock id when unconfigured)
+        String receipt = "rcpt_" + UUID.randomUUID().toString().replace("-", "").substring(0, 18);
+        String razorpayOrderId = razorpayOrderService.createOrder(totalAmount, "INR", receipt);
 
         Booking booking = Booking.builder()
                 .guest(guest)
@@ -100,6 +137,14 @@ public class BookingService {
                 .build();
     }
 
+    /**
+     * Confirms a pending booking against a captured payment.
+     *
+     * @param id                the booking identifier
+     * @param razorpayPaymentId the payment identifier to record
+     * @return the confirmed booking details
+     * @throws IllegalStateException if the booking is not pending confirmation
+     */
     @Transactional
     public BookingDto confirmBooking(UUID id, String razorpayPaymentId) {
         Booking booking = bookingRepository.findById(id)
@@ -116,6 +161,14 @@ public class BookingService {
         return convertToDto(saved);
     }
 
+    /**
+     * Cancels a booking and sends a cancellation notification.
+     *
+     * @param  id     the booking identifier
+     * @param  reason the cancellation reason
+     * @param  user   the user requesting the cancellation
+     * @return        the updated booking details
+     */
     @Transactional
     public BookingDto cancelBooking(UUID id, String reason, User user) {
         Booking booking = bookingRepository.findById(id)
@@ -123,9 +176,10 @@ public class BookingService {
 
         boolean isGuest = booking.getGuest().getId().equals(user.getId());
         boolean isHost = booking.getSpace().getHost().getId().equals(user.getId());
-        boolean isAdmin = user.getRole() == UserRole.ADMIN;
 
-        if (!isGuest && !isHost && !isAdmin) {
+        // Admins are intentionally not permitted on this path: there is no CANCELLED_ADMIN status
+        // yet, so an admin cancellation would be mislabeled as host-cancelled (see OQ-002, item 5).
+        if (!isGuest && !isHost) {
             throw new IllegalStateException("You do not have permission to cancel this booking");
         }
 
@@ -135,18 +189,60 @@ public class BookingService {
             throw new IllegalStateException("Booking cannot be cancelled in status: " + booking.getStatus());
         }
 
-        if (isGuest) {
-            booking.setStatus(BookingStatus.CANCELLED_GUEST);
-        } else {
-            booking.setStatus(BookingStatus.CANCELLED_HOST);
-        }
-
+        BookingStatus cancelStatus = isGuest ? BookingStatus.CANCELLED_GUEST : BookingStatus.CANCELLED_HOST;
+        booking.setStatus(cancelStatus);
         booking.setCancellationReason(reason);
         Booking saved = bookingRepository.save(booking);
+
+        // Build context while session is open, then dispatch async notification
+        BookingNotificationContext ctx = new BookingNotificationContext(
+                saved.getId().toString(),
+                saved.getSpace().getTitle(),
+                saved.getGuest().getFullName(),
+                saved.getGuest().getPhone(),
+                saved.getGuest().getEmail(),
+                saved.getSpace().getHost().getFullName(),
+                saved.getSpace().getHost().getPhone(),
+                saved.getSpace().getHost().getEmail(),
+                saved.getBookingDate(),
+                saved.getStartTime(),
+                saved.getEndTime(),
+                saved.getTotalAmount(),
+                cancelStatus
+        );
+        runAfterCommit(() -> notificationService.notifyBookingCancelled(ctx));
 
         return convertToDto(saved);
     }
 
+    /**
+     * Runs the given action only after the current transaction commits, so a cancellation
+     * notification is never sent for a booking whose transaction later rolls back. If no
+     * transaction is active (e.g. in unit tests) the action runs immediately.
+     *
+     * @param action the action to run after commit
+     */
+    private void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
+    }
+
+    /**
+     * Retrieves a booking, ensuring the requester is its guest, the space host, or an admin.
+     *
+     * @param id   the booking identifier
+     * @param user the requesting user
+     * @return the booking details
+     * @throws IllegalStateException if the user is not authorized to view the booking
+     */
     @Transactional(readOnly = true)
     public BookingDto getById(UUID id, User user) {
         Booking booking = bookingRepository.findById(id)
@@ -163,6 +259,14 @@ public class BookingService {
         return convertToDto(booking);
     }
 
+    /**
+     * Returns a page of the given guest's bookings, most recent first.
+     *
+     * @param guest the guest whose bookings to list
+     * @param page  the zero-based page index
+     * @param size  the page size
+     * @return the paginated bookings
+     */
     @Transactional(readOnly = true)
     public PaginatedResponse<BookingDto> getGuestBookings(User guest, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
@@ -181,6 +285,14 @@ public class BookingService {
                 .build();
     }
 
+    /**
+     * Returns a page of bookings across the given host's spaces, most recent first.
+     *
+     * @param host the host whose spaces' bookings to list
+     * @param page the zero-based page index
+     * @param size the page size
+     * @return the paginated bookings
+     */
     @Transactional(readOnly = true)
     public PaginatedResponse<BookingDto> getHostBookings(User host, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
@@ -199,6 +311,12 @@ public class BookingService {
                 .build();
     }
 
+    /**
+     * Converts a booking entity into its API DTO, including guest, space, and review presence.
+     *
+     * @param booking the booking to convert
+     * @return the populated booking DTO
+     */
     public BookingDto convertToDto(Booking booking) {
         UserDto guestDto = UserDto.builder()
                 .id(booking.getGuest().getId())
@@ -224,6 +342,7 @@ public class BookingService {
                 .hostPayout(booking.getHostPayout())
                 .status(booking.getStatus())
                 .razorpayOrderId(booking.getRazorpayOrderId())
+                .hasReview(reviewRepository.existsByBookingId(booking.getId()))
                 .space(spaceDto)
                 .guest(guestDto)
                 .build();

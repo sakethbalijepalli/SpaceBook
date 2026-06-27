@@ -7,6 +7,11 @@ import { cn } from '@/lib/utils';
 import { Menu, X, Search, User } from 'lucide-react';
 import Button from '@/components/ui/Button';
 
+/**
+ * Renders the main site navigation bar.
+ *
+ * @returns The navigation bar markup.
+ */
 export default function Navbar() {
   const { isAuthenticated, user, logout, hydrate } = useAuthStore();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -66,6 +71,14 @@ export default function Navbar() {
                     Host Dashboard
                   </Link>
                 )}
+                {user.role === 'admin' && (
+                  <Link
+                    href="/admin"
+                    className="text-sm font-medium text-gray-600 hover:text-violet-600 transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  >
+                    Admin
+                  </Link>
+                )}
                 <Link
                   href="/bookings"
                   className="text-sm font-medium text-gray-600 hover:text-violet-600 transition-colors"
@@ -73,14 +86,14 @@ export default function Navbar() {
                   My Bookings
                 </Link>
                 <div className="flex items-center space-x-3">
-                  <div className="flex items-center space-x-2">
+                  <Link href="/profile" className="flex items-center space-x-2 hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-violet-500">
                     <div className="w-8 h-8 bg-violet-100 rounded-sm flex items-center justify-center">
                       <User className="w-4 h-4 text-violet-600" />
                     </div>
                     <span className="text-sm font-medium text-gray-900">
                       {user.fullName.split(' ')[0]}
                     </span>
-                  </div>
+                  </Link>
                   <Button variant="ghost" size="sm" onClick={logout}>
                     Logout
                   </Button>
@@ -133,12 +146,29 @@ export default function Navbar() {
                     Host Dashboard
                   </Link>
                 )}
+                {user.role === 'admin' && (
+                  <Link
+                    href="/admin"
+                    className="block px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    Admin
+                  </Link>
+                )}
                 <Link
                   href="/bookings"
                   className="block px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm"
                   onClick={() => setMobileOpen(false)}
                 >
                   My Bookings
+                </Link>
+                <Link
+                  href="/profile"
+                  className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <User className="w-4 h-4 text-violet-600" />
+                  <span>Profile</span>
                 </Link>
                 <button
                   className="block w-full text-left px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-sm"

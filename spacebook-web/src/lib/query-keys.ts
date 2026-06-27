@@ -35,6 +35,9 @@ export const queryKeys = {
     /** Reviews for a specific space */
     reviews: (id: string) =>
       [...queryKeys.spaces.byId(id), 'reviews'] as const,
+
+    /** Host's own space listings */
+    mine: () => [...queryKeys.spaces.all, 'mine'] as const,
   },
 
   bookings: {
@@ -49,5 +52,18 @@ export const queryKeys = {
 
     /** Single booking by id */
     byId: (id: string) => [...queryKeys.bookings.all, 'detail', id] as const,
+  },
+  users: {
+    me: () => ['users', 'me'] as const,
+  },
+  admin: {
+    /** Matches ALL admin-related cache entries */
+    all: ['admin'] as const,
+
+    /** Listings awaiting approval */
+    pendingSpaces: () => [...queryKeys.admin.all, 'pending-spaces'] as const,
+
+    /** Admin audit log */
+    auditLog: () => [...queryKeys.admin.all, 'audit-log'] as const,
   },
 } as const;
