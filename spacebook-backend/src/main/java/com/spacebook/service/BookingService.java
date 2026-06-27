@@ -34,17 +34,19 @@ public class BookingService {
     private final ReviewRepository reviewRepository;
     private final SpaceService spaceService;
     private final NotificationService notificationService;
+    private final RazorpayOrderService razorpayOrderService;
     private final int platformFeePercent;
 
     /**
      * Creates a booking service with its repositories, notification support, and pricing configuration.
      *
-     * @param bookingRepository   the booking repository
-     * @param spaceRepository     the space repository
-     * @param reviewRepository    the review repository (used to derive whether a booking has a review)
-     * @param spaceService        the space service
-     * @param notificationService the notification service
-     * @param platformFeePercent  the platform fee percentage used for pricing calculations
+     * @param bookingRepository    the booking repository
+     * @param spaceRepository      the space repository
+     * @param reviewRepository     the review repository (used to derive whether a booking has a review)
+     * @param spaceService         the space service
+     * @param notificationService  the notification service
+     * @param razorpayOrderService the Razorpay order service used to create payment orders
+     * @param platformFeePercent   the platform fee percentage used for pricing calculations
      */
     public BookingService(
             BookingRepository bookingRepository,
@@ -52,12 +54,14 @@ public class BookingService {
             ReviewRepository reviewRepository,
             SpaceService spaceService,
             NotificationService notificationService,
+            RazorpayOrderService razorpayOrderService,
             @Value("${spacebook.platform.fee-percent:10}") int platformFeePercent) {
         this.bookingRepository = bookingRepository;
         this.spaceRepository = spaceRepository;
         this.reviewRepository = reviewRepository;
         this.spaceService = spaceService;
         this.notificationService = notificationService;
+        this.razorpayOrderService = razorpayOrderService;
         this.platformFeePercent = platformFeePercent;
     }
 
@@ -105,8 +109,9 @@ public class BookingService {
         int platformFee = (totalAmount * platformFeePercent) / 100;
         int hostPayout = totalAmount - platformFee;
 
-        // Generate mock Razorpay Order
-        String razorpayOrderId = "order_mock_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+        // Create a Razorpay order (real in test/live mode, mock id when unconfigured)
+        String receipt = "rcpt_" + UUID.randomUUID().toString().replace("-", "").substring(0, 18);
+        String razorpayOrderId = razorpayOrderService.createOrder(totalAmount, "INR", receipt);
 
         Booking booking = Booking.builder()
                 .guest(guest)

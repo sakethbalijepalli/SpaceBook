@@ -104,6 +104,13 @@
             <artifactId>s3</artifactId>
         </dependency>
 
+        <!-- Razorpay — creates payment orders for checkout (test mode) -->
+        <dependency>
+            <groupId>com.razorpay</groupId>
+            <artifactId>razorpay-java</artifactId>
+            <version>1.4.8</version>
+        </dependency>
+
         <!-- Dev tools -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -1,4 +1,4 @@
-# System state — last updated 2026-06-25
+# System state — last updated 2026-06-27
 
 ## Built and tested
 - [x] Project scaffolding — workspace structure created
@@ -18,11 +18,13 @@
 - [x] Host deactivate listing: `useDeactivateSpace`, inline Confirm/Cancel guard in `HostListings`. E2E verified.
 - [x] Review submission (guest): `ReviewForm` (RHF + Zod, 5-star selector), `useCreateReview`, `POST /reviews`, integrated in booking detail page for confirmed/completed bookings.
 - [x] User profile page: `UserService` + `UserController` (`GET/PUT /users/me`), `useProfile`/`useUpdateProfile` hooks, `/profile` page (RHF + Zod), Navbar user link. E2E 8/8 green. Backend 55/55 tests.
+- [x] Admin approval + audit log (OQ-002): V3 migration (`spaces.is_approved` + `audit_log`), `AdminService`/`AdminController` (pending/approve/audit-log) gated by `@PreAuthorize("hasRole('ADMIN')")` + `/admin/**` rule, search approval-gated, seeded admin user. Frontend `/admin` dashboard + `useAdmin`. Backend 74/74 tests (incl. `AdminServiceTest`, `AdminSecurityTest`).
+- [x] Photo upload via S3 presigned URLs (OQ-001): AWS SDK v2, conditional `S3Presigner`, `POST /uploads/presign` (image-only, 503 when unconfigured), `PhotoUploader` wired into the listing wizard. Boots without AWS creds.
+- [x] Razorpay checkout scaffold (OQ-003, test mode): `razorpay-java`, `RazorpayOrderService` (real order when keys set, else `order_mock_…`), `BookingService` wired, frontend guards on `NEXT_PUBLIC_RAZORPAY_KEY_ID`. Mock fallback retained.
 
 ## Blocked (see OPEN_QUESTIONS.md)
-- [ ] Photo upload / presigned URLs (OQ-001) — blocked on cloud storage credentials
-- [ ] Admin approval + audit log (OQ-002) — HIGH risk, requires human sign-off on security design + DB migration
-- [ ] Razorpay payment integration (OQ-003) — CRITICAL, requires credentials
+- [ ] OQ-003 real test-mode payments — needs a Razorpay test **secret** in backend env + human end-to-end verification (scaffold shipped).
+- [ ] OQ-001 server-side size/photo-count limits — content-type whitelist only so far.
 
 ## In progress
 *None*

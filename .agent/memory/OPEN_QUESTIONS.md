@@ -2,7 +2,14 @@
 
 ## OQ-001: Photo Upload / Presigned URLs (MEDIUM-HIGH risk)
 
-**Status:** Blocked — missing cloud storage credentials
+**Status:** ✅ IMPLEMENTED (AWS S3 presigned URLs, user-approved).
+- `POST /uploads/presign` (auth required) issues a presigned PUT for `image/jpeg|png|webp`
+  under `spaces/{userId}/{uuid}.{ext}`. `S3Presigner` is a conditional bean (created only when
+  `spacebook.aws.s3.bucket`+`region` are set); unconfigured → 503. Creds via env (`AWS_*`).
+- Frontend: `uploadsApi` + `PhotoUploader` (multi-select, thumbnails, cover toggle, remove);
+  wizard form/schema/payload carry `photos` + `coverPhotoUrl`; mock mode uses local object URLs.
+- **Residual:** per-file size cap and the 10-photo limit are not yet enforced server-side
+  (only the content-type whitelist is); add a signed-policy size guard before going live.
 
 **What's needed:**
 - `POST /upload/presign` endpoint (new dep: AWS SDK or Cloudflare R2 SDK)
@@ -24,7 +31,18 @@
 
 ## OQ-002: Admin Approval + Audit Log (HIGH risk)
 
-**Status:** Not started — requires schema migration + admin role enforcement
+**Status:** ✅ IMPLEMENTED (full-stack, user sign-off recorded).
+- V3 migration adds `spaces.is_approved` (existing rows grandfathered TRUE; new listings FALSE)
+  and an `audit_log` table. Public search gated on `approved = true`.
+- `AdminController` (`/admin/spaces/pending`, `/admin/spaces/{id}/approve`, `/admin/audit-log`)
+  gated by `@PreAuthorize("hasRole('ADMIN')")` + a `/admin/**` URL rule (`@EnableMethodSecurity`).
+  Approve writes an `APPROVE_SPACE` audit entry. `DataInitializer` seeds an admin user.
+- Frontend: `/admin` dashboard behind `AuthGuard role="admin"`, admin nav link, `useAdmin` hooks.
+- Tests: `AdminServiceTest` + `AdminSecurityTest` (HOST/GUEST → 403).
+- **Residuals:** (a) public `getById` is intentionally left open so a host can preview their own
+  pending listing — revisit if pending listings should be fully hidden; (b) `audit_log` omits the
+  `payload`/`ip_address` columns from specs.md (lean subset); (c) item 5 below (admin-cancellation
+  actor) is now buildable since the admin role exists.
 
 **What's needed:**
 1. **Schema migration:** Add `is_approved BOOLEAN NOT NULL DEFAULT FALSE` to `spaces` table (Flyway)
@@ -48,7 +66,16 @@
 
 ## OQ-003: Razorpay Payment Integration (CRITICAL — human only)
 
-**Status:** Partially scaffolded — mock flow works; real payments require Razorpay credentials
+**Status:** ✅ SCAFFOLDED for test mode (mock fallback retained).
+- Added `com.razorpay:razorpay-java`. `RazorpayOrderService.createOrder` creates a real order when
+  `spacebook.razorpay.key-id`+`key-secret` are set (use `rzp_test_*`), else returns an
+  `order_mock_…` id; any SDK failure logs and falls back to a mock id so booking creation never
+  breaks. `BookingService.createBooking` now calls the service.
+- Frontend: checkout requires `NEXT_PUBLIC_RAZORPAY_KEY_ID`; without it, real (non-mock) mode shows
+  a "payments not configured" message instead of opening checkout with a placeholder key. Documented
+  in `.env.local.example`.
+- **Residual:** real order creation needs a Razorpay **test secret** in the backend env; end-to-end
+  test-mode payment + the webhook capture path still require human verification with live test keys.
 
 **What's needed:**
 - `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` environment variables

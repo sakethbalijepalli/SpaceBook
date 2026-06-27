@@ -150,7 +150,15 @@ export default function SpaceDetailPage() {
         return;
       }
 
-      // Real Razorpay Checkout
+      // Real Razorpay Checkout — requires a configured publishable key. Opening checkout
+      // with a placeholder key fails opaquely, so surface a clear message instead.
+      const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+      if (!razorpayKey) {
+        alert('Payments are not configured yet. Please try again later.');
+        setIsBooking(false);
+        return;
+      }
+
       const loaded = await loadRazorpay();
       if (!loaded) {
         alert('Failed to load Razorpay payment gateway');
@@ -159,7 +167,7 @@ export default function SpaceDetailPage() {
       }
 
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_default',
+        key: razorpayKey,
         amount: amount,
         currency: 'INR',
         name: 'SpaceBook India',

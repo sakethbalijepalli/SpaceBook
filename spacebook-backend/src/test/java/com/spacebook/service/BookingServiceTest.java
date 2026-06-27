@@ -42,6 +42,9 @@ class BookingServiceTest {
     @Mock
     private NotificationService notificationService;
 
+    @Mock
+    private RazorpayOrderService razorpayOrderService;
+
     private BookingService bookingService;
 
     private User guest;
@@ -52,7 +55,7 @@ class BookingServiceTest {
 
     @BeforeEach
     void setUp() {
-        bookingService = new BookingService(bookingRepository, spaceRepository, reviewRepository, spaceService, notificationService, 10);
+        bookingService = new BookingService(bookingRepository, spaceRepository, reviewRepository, spaceService, notificationService, razorpayOrderService, 10);
 
         guest = User.builder()
                 .id(UUID.randomUUID())
@@ -107,6 +110,9 @@ class BookingServiceTest {
             b.setId(bookingId);
             return b;
         });
+        // No keys configured -> the service returns a mock order id (default local behavior).
+        when(razorpayOrderService.createOrder(anyInt(), eq("INR"), anyString()))
+                .thenReturn("order_mock_test1234567");
 
         BookingCreateResponse response = bookingService.createBooking(request, guest);
 
