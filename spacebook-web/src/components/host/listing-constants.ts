@@ -24,6 +24,7 @@ export interface ListingFormValues {
   maxCapacity: string;
   amenities: string[];
   rules: string;
+  photos: { url: string; isCover: boolean; sortOrder: number }[];
   availability: { enabled: boolean; openTime: string; closeTime: string }[];
 }
 
@@ -36,6 +37,7 @@ export function defaultListingForm(): ListingFormValues {
   return {
     title: '', category: '', city: '', address: '', description: '',
     pricePerHour: '', minHours: '1', maxCapacity: '', amenities: [], rules: '',
+    photos: [],
     availability: days.map((_, i) => ({
       enabled: i >= 1 && i <= 5, openTime: '09:00', closeTime: '21:00',
     })),

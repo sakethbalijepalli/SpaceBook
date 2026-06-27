@@ -4,11 +4,12 @@ import Input from '@/components/ui/Input';
 import { CITY_LABELS, CATEGORY_LABELS } from '@/types';
 import type { City, SpaceCategory } from '@/types';
 import { cn } from '@/lib/utils';
-import { ImageOff, Clock } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import {
   cities, categories, defaultAmenities, days,
   type ListingFormValues, type UpdateField,
 } from './listing-constants';
+import PhotoUploader from './PhotoUploader';
 
 const selectClass = 'w-full border border-gray-300 rounded-sm px-3 py-2.5 text-sm font-sans focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 bg-white';
 const areaClass = 'w-full border border-gray-300 rounded-sm px-3 py-2.5 text-sm font-sans focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 resize-none';
@@ -85,13 +86,7 @@ export function DetailsStep({
           ))}
         </div>
       </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Photos</label>
-        <div className="border-2 border-dashed border-gray-100 rounded-sm p-8 text-center bg-gray-50">
-          <ImageOff className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-          <p className="text-sm text-gray-400">Photo upload coming soon</p>
-        </div>
-      </div>
+      <PhotoUploader photos={form.photos} update={update} />
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">Space Rules</label>
         <textarea value={form.rules} onChange={(e) => update('rules', e.target.value)} rows={2}

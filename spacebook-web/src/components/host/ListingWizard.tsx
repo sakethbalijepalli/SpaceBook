@@ -25,6 +25,12 @@ const listingSchema = z.object({
   maxCapacity: z.number().int().positive(),
   amenities: z.array(z.string()),
   rules: z.string().nullable(),
+  photos: z.array(z.object({
+    url: z.string(),
+    isCover: z.boolean(),
+    sortOrder: z.number().int(),
+  })),
+  coverPhotoUrl: z.string().nullable(),
   availabilityWindows: z.array(z.object({
     dayOfWeek: z.number().int().min(0).max(6),
     openTime: z.string(),
@@ -119,6 +125,8 @@ export default function ListingWizard({
         maxCapacity: Number(form.maxCapacity),
         amenities: form.amenities,
         rules: form.rules.trim() || null,
+        photos: form.photos.map((p, i) => ({ url: p.url, isCover: p.isCover, sortOrder: i })),
+        coverPhotoUrl: form.photos.find(p => p.isCover)?.url ?? form.photos[0]?.url ?? null,
         availabilityWindows,
       }) as CreateSpaceRequest;
 

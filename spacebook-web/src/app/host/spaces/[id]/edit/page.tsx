@@ -38,6 +38,11 @@ function toFormValues(space: Space): ListingFormValues {
     maxCapacity: String(space.maxCapacity),
     amenities: space.amenities ?? [],
     rules: space.rules ?? '',
+    photos: (space.photos ?? []).map((p, i) => ({
+      url: p.url,
+      isCover: space.coverPhotoUrl ? p.url === space.coverPhotoUrl : i === 0,
+      sortOrder: i,
+    })),
     availability,
   };
 }

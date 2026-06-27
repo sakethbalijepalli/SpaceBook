@@ -265,6 +265,16 @@ export interface CreateSpaceRequest {
   amenities: string[];
   rules: string | null;
   availabilityWindows: { dayOfWeek: number; openTime: string; closeTime: string }[];
+  photos: { url: string; isCover: boolean; sortOrder: number }[];
+  coverPhotoUrl: string | null;
+}
+
+/** Result of presigning a direct-to-S3 photo upload. */
+export interface PresignResponse {
+  uploadUrl: string;
+  publicUrl: string;
+  key: string;
+  expiresInSeconds: number;
 }
 
 /** An admin audit-trail entry, as returned by the admin audit-log endpoint. */

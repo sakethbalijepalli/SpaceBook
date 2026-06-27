@@ -19,6 +19,7 @@ import type {
   CreateReviewRequest,
   UpdateProfileRequest,
   AuditLogEntry,
+  PresignResponse,
 } from '@/types';
 import { MOCK_SPACES, MOCK_BOOKINGS, MOCK_REVIEWS, MOCK_TIME_SLOTS } from './mock-data';
 
@@ -284,8 +285,11 @@ export const spacesApi = {
         rules: payload.rules,
         isActive: true,
         isApproved: false,
-        coverPhotoUrl: null,
-        photos: [],
+        coverPhotoUrl: payload.coverPhotoUrl ?? null,
+        photos: payload.photos.map((p, i) => ({
+          id: `${id}-p-${i}`, spaceId: id,
+          url: p.url, isCover: p.isCover, sortOrder: p.sortOrder,
+        })),
         availabilityWindows: payload.availabilityWindows.map((w, i) => ({
           id: `${id}-aw-${i}`, spaceId: id,
           dayOfWeek: w.dayOfWeek, openTime: w.openTime, closeTime: w.closeTime,
@@ -342,6 +346,11 @@ export const spacesApi = {
         maxCapacity: payload.maxCapacity,
         amenities: payload.amenities,
         rules: payload.rules,
+        coverPhotoUrl: payload.coverPhotoUrl ?? null,
+        photos: payload.photos.map((p, i) => ({
+          id: `${id}-p-${i}`, spaceId: id,
+          url: p.url, isCover: p.isCover, sortOrder: p.sortOrder,
+        })),
         availabilityWindows: payload.availabilityWindows.map((w, i) => ({
           id: `${id}-aw-${i}`, spaceId: id,
           dayOfWeek: w.dayOfWeek, openTime: w.openTime, closeTime: w.closeTime,
@@ -417,6 +426,58 @@ export const adminApi = {
       return mockResponse(mockPaginated<AuditLogEntry>([]));
     }
     return fetchApi('/api/v1/admin/audit-log');
+  },
+};
+
+// ─── Uploads API ────────────────────────────────────────────
+
+export const uploadsApi = {
+  /** Requests a presigned S3 PUT URL for a photo upload. */
+  presign: async (fileName: string, contentType: string): Promise<ApiResponse<PresignResponse>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 200));
+      return mockResponse({ uploadUrl: '', publicUrl: '', key: '', expiresInSeconds: 0 });
+    }
+    return fetchApi('/api/v1/uploads/presign', {
+      method: 'POST',
+      body: JSON.stringify({ fileName, contentType }),
+    });
+  },
+
+  /** PUTs the file bytes directly to S3 via a presigned URL. Returns whether it succeeded. */
+  uploadToS3: async (uploadUrl: string, file: File): Promise<boolean> => {
+    try {
+      const res = await fetch(uploadUrl, {
+        method: 'PUT',
+        body: file,
+        headers: { 'Content-Type': file.type },
+      });
+      return res.ok;
+    } catch (err) {
+      console.error('[uploadToS3] Upload failed:', err);
+      return false;
+    }
+  },
+
+  /**
+   * Convenience: presigns and uploads a photo, returning the URL it will be served from.
+   * In mock mode no network call is made — a local object URL is returned so the wizard
+   * round-trips offline.
+   */
+  uploadPhoto: async (file: File): Promise<string> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 300));
+      return URL.createObjectURL(file);
+    }
+    const presigned = await uploadsApi.presign(file.name, file.type);
+    if (!presigned.success) {
+      throw new Error(presigned.error?.message ?? 'Could not start upload');
+    }
+    const ok = await uploadsApi.uploadToS3(presigned.data.uploadUrl, file);
+    if (!ok) {
+      throw new Error('Upload failed. Please try again.');
+    }
+    return presigned.data.publicUrl;
   },
 };
 
