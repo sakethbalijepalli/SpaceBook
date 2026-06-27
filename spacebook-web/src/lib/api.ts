@@ -18,6 +18,7 @@ import type {
   CreateSpaceRequest,
   CreateReviewRequest,
   UpdateProfileRequest,
+  AuditLogEntry,
 } from '@/types';
 import { MOCK_SPACES, MOCK_BOOKINGS, MOCK_REVIEWS, MOCK_TIME_SLOTS } from './mock-data';
 
@@ -370,6 +371,52 @@ export const spacesApi = {
     }
     assertSafeId(id);
     return fetchApi(`/api/v1/spaces/${id}`, { method: 'DELETE' });
+  },
+};
+
+// ─── Admin API ──────────────────────────────────────────────
+
+export const adminApi = {
+  /** Lists active listings awaiting admin approval. */
+  getPendingSpaces: async (): Promise<ApiResponse<PaginatedResponse<Space>>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 300));
+      const pending = [...sessionSpaces, ...MOCK_SPACES].filter(s => !s.isApproved);
+      return mockResponse(mockPaginated(pending));
+    }
+    return fetchApi('/api/v1/admin/spaces/pending');
+  },
+
+  /** Approves a pending listing and returns the updated space. */
+  approveSpace: async (id: string): Promise<ApiResponse<Space>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 300));
+      const current = resolveMockSpace(id);
+      if (!current) {
+        return {
+          success: false,
+          data: null!,
+          error: { code: 'NOT_FOUND', message: 'Space not found', field: null },
+          meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+        };
+      }
+      const updated: Space = { ...current, isApproved: true, updatedAt: new Date().toISOString() };
+      const sIdx = sessionSpaces.findIndex(s => s.id === id);
+      if (sIdx !== -1) sessionSpaces[sIdx] = updated;
+      else sessionSpaceOverrides.set(id, updated);
+      return mockResponse(updated);
+    }
+    assertSafeId(id);
+    return fetchApi(`/api/v1/admin/spaces/${id}/approve`, { method: 'PUT' });
+  },
+
+  /** Fetches the admin audit log, most recent first. */
+  getAuditLog: async (): Promise<ApiResponse<PaginatedResponse<AuditLogEntry>>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 300));
+      return mockResponse(mockPaginated<AuditLogEntry>([]));
+    }
+    return fetchApi('/api/v1/admin/audit-log');
   },
 };
 

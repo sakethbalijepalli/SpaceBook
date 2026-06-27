@@ -266,3 +266,14 @@ export interface CreateSpaceRequest {
   rules: string | null;
   availabilityWindows: { dayOfWeek: number; openTime: string; closeTime: string }[];
 }
+
+/** An admin audit-trail entry, as returned by the admin audit-log endpoint. */
+export interface AuditLogEntry {
+  id: string;
+  actorId: string;
+  actorName: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  createdAt: string;
+}

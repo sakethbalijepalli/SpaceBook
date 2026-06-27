@@ -1,0 +1,91 @@
+package com.spacebook.controller;
+
+import com.spacebook.domain.User;
+import com.spacebook.dto.ApiResponse;
+import com.spacebook.dto.AuditLogDto;
+import com.spacebook.dto.PaginatedResponse;
+import com.spacebook.dto.SpaceDto;
+import com.spacebook.repository.UserRepository;
+import com.spacebook.security.UserPrincipal;
+import com.spacebook.service.AdminService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Admin-only endpoints for moderating listings and reading the audit trail. Every method is
+ * additionally guarded by {@link PreAuthorize} as defense-in-depth over the URL-level role rule.
+ */
+@RestController
+@RequestMapping("/admin")
+@PreAuthorize("hasRole('ADMIN')")
+public class AdminController {
+
+    private final AdminService adminService;
+    private final UserRepository userRepository;
+
+    /**
+     * Creates the admin controller with the moderation service and user lookup.
+     */
+    public AdminController(AdminService adminService, UserRepository userRepository) {
+        this.adminService = adminService;
+        this.userRepository = userRepository;
+    }
+
+    /**
+     * Lists active listings awaiting approval.
+     *
+     * @param page the zero-based page index
+     * @param size the page size
+     * @return the pending listings
+     */
+    @GetMapping("/spaces/pending")
+    public ResponseEntity<ApiResponse<PaginatedResponse<SpaceDto>>> getPendingSpaces(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ApiResponse.ok(adminService.getPendingSpaces(page, size)));
+    }
+
+    /**
+     * Approves a pending listing, recording the action in the audit log.
+     *
+     * @param id            the listing identifier
+     * @param userPrincipal the authenticated admin principal
+     * @return the approved listing, a 401 if no principal is present, or a 400 on failure
+     */
+    @PutMapping("/spaces/{id}/approve")
+    public ResponseEntity<ApiResponse<SpaceDto>> approveSpace(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        if (userPrincipal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        Optional<User> admin = userRepository.findById(userPrincipal.getId());
+        if (admin.isEmpty()) {
+            return ResponseEntity.status(401).build();
+        }
+        try {
+            return ResponseEntity.ok(ApiResponse.ok(adminService.approveSpace(id, admin.get())));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", ex.getMessage()));
+        }
+    }
+
+    /**
+     * Returns the audit log, most recent first.
+     *
+     * @param page the zero-based page index
+     * @param size the page size
+     * @return the audit log entries
+     */
+    @GetMapping("/audit-log")
+    public ResponseEntity<ApiResponse<PaginatedResponse<AuditLogDto>>> getAuditLog(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        return ResponseEntity.ok(ApiResponse.ok(adminService.getAuditLog(page, size)));
+    }
+}

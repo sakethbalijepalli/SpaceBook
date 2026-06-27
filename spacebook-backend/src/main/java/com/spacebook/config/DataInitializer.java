@@ -59,6 +59,15 @@ public class DataInitializer implements CommandLineRunner {
                 .build();
         userRepository.save(host);
 
+        User admin = User.builder()
+                .phone("+919000000000")
+                .fullName("SpaceBook Admin")
+                .email("admin@spacebook.in")
+                .role(UserRole.ADMIN)
+                .verified(true)
+                .build();
+        userRepository.save(admin);
+
         // 2. Create Spaces
         Space space1 = Space.builder()
                 .host(host)
@@ -78,6 +87,7 @@ public class DataInitializer implements CommandLineRunner {
                 .coverPhotoUrl("https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800&auto=format&fit=crop")
                 .rules("No street shoes allowed on the wooden dance floor. No smoking or alcohol inside the studio premises.")
                 .active(true)
+                .approved(true)
                 .averageRating(4.8)
                 .reviewCount(1)
                 .build();
@@ -99,6 +109,7 @@ public class DataInitializer implements CommandLineRunner {
                 .coverPhotoUrl("https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=800&auto=format&fit=crop")
                 .rules("Pack in, pack out. Reset faders on the mixer when leaving. Respect the gear.")
                 .active(true)
+                .approved(true)
                 .averageRating(5.0)
                 .reviewCount(2)
                 .build();
@@ -120,6 +131,7 @@ public class DataInitializer implements CommandLineRunner {
                 .coverPhotoUrl("https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop")
                 .rules("Handle background paper rolls with care. Damage fee applies for soiled paper backdrops.")
                 .active(true)
+                .approved(true)
                 .averageRating(4.5)
                 .reviewCount(2)
                 .build();
@@ -141,6 +153,7 @@ public class DataInitializer implements CommandLineRunner {
                 .coverPhotoUrl("https://images.unsplash.com/photo-1478737270239-2f02b77fc618?w=800&auto=format&fit=crop")
                 .rules("No food or open drink containers near the mic console. Keep voice levels adjusted to green.")
                 .active(true)
+                .approved(true)
                 .averageRating(0.0)
                 .reviewCount(0)
                 .build();

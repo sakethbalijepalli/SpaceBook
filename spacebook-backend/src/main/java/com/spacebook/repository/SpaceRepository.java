@@ -23,6 +23,9 @@ public interface SpaceRepository extends JpaRepository<Space, UUID> {
     /** Returns a page of active spaces. */
     Page<Space> findByActiveTrue(Pageable pageable);
 
+    /** Returns a page of active spaces awaiting admin approval, for the admin review queue. */
+    Page<Space> findByActiveTrueAndApprovedFalse(Pageable pageable);
+
     /** Returns a page of active spaces in the given city. */
     Page<Space> findByCityAndActiveTrue(City city, Pageable pageable);
 
@@ -43,7 +46,7 @@ public interface SpaceRepository extends JpaRepository<Space, UUID> {
      *
      * @return a page of matching spaces
      */
-    @Query("SELECT s FROM Space s WHERE s.active = true " +
+    @Query("SELECT s FROM Space s WHERE s.active = true AND s.approved = true " +
            "AND (:city IS NULL OR s.city = :city) " +
            "AND (:category IS NULL OR s.category = :category) " +
            "AND (:minPrice IS NULL OR s.pricePerHour >= :minPrice) " +

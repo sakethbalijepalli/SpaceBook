@@ -71,6 +71,14 @@ export default function Navbar() {
                     Host Dashboard
                   </Link>
                 )}
+                {user.role === 'admin' && (
+                  <Link
+                    href="/admin"
+                    className="text-sm font-medium text-gray-600 hover:text-violet-600 transition-colors"
+                  >
+                    Admin
+                  </Link>
+                )}
                 <Link
                   href="/bookings"
                   className="text-sm font-medium text-gray-600 hover:text-violet-600 transition-colors"
@@ -136,6 +144,15 @@ export default function Navbar() {
                     onClick={() => setMobileOpen(false)}
                   >
                     Host Dashboard
+                  </Link>
+                )}
+                {user.role === 'admin' && (
+                  <Link
+                    href="/admin"
+                    className="block px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    Admin
                   </Link>
                 )}
                 <Link

@@ -16,6 +16,7 @@ import java.util.UUID;
     @Index(name = "idx_spaces_category", columnList = "category"),
     @Index(name = "idx_spaces_host_id", columnList = "host_id"),
     @Index(name = "idx_spaces_is_active", columnList = "is_active"),
+    @Index(name = "idx_spaces_is_approved", columnList = "is_approved"),
 })
 public class Space {
 
@@ -83,6 +84,9 @@ public class Space {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "is_approved", nullable = false)
+    private boolean approved = false;
+
     @Column(name = "average_rating")
     private Double averageRating;
 
@@ -111,7 +115,7 @@ public class Space {
     public Space() {}
 
     // All-args Constructor
-    public Space(UUID id, User host, String title, String description, SpaceCategory category, City city, String address, Double latitude, Double longitude, int pricePerHour, int minHours, int maxCapacity, String coverPhotoUrl, List<String> photoUrls, List<String> amenities, String rules, boolean active, Double averageRating, int reviewCount, Instant createdAt, Instant updatedAt) {
+    public Space(UUID id, User host, String title, String description, SpaceCategory category, City city, String address, Double latitude, Double longitude, int pricePerHour, int minHours, int maxCapacity, String coverPhotoUrl, List<String> photoUrls, List<String> amenities, String rules, boolean active, boolean approved, Double averageRating, int reviewCount, Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.host = host;
         this.title = title;
@@ -129,6 +133,7 @@ public class Space {
         this.amenities = amenities;
         this.rules = rules;
         this.active = active;
+        this.approved = approved;
         this.averageRating = averageRating;
         this.reviewCount = reviewCount;
         this.createdAt = createdAt;
@@ -187,6 +192,9 @@ public class Space {
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
 
+    public boolean isApproved() { return approved; }
+    public void setApproved(boolean approved) { this.approved = approved; }
+
     public Double getAverageRating() { return averageRating; }
     public void setAverageRating(Double averageRating) { this.averageRating = averageRating; }
 
@@ -222,6 +230,7 @@ public class Space {
         private List<String> amenities;
         private String rules;
         private boolean active = true;
+        private boolean approved = false;
         private Double averageRating;
         private int reviewCount;
         private Instant createdAt;
@@ -244,13 +253,14 @@ public class Space {
         public SpaceBuilder amenities(List<String> amenities) { this.amenities = amenities; return this; }
         public SpaceBuilder rules(String rules) { this.rules = rules; return this; }
         public SpaceBuilder active(boolean active) { this.active = active; return this; }
+        public SpaceBuilder approved(boolean approved) { this.approved = approved; return this; }
         public SpaceBuilder averageRating(Double averageRating) { this.averageRating = averageRating; return this; }
         public SpaceBuilder reviewCount(int reviewCount) { this.reviewCount = reviewCount; return this; }
         public SpaceBuilder createdAt(Instant createdAt) { this.createdAt = createdAt; return this; }
         public SpaceBuilder updatedAt(Instant updatedAt) { this.updatedAt = updatedAt; return this; }
 
         public Space build() {
-            return new Space(id, host, title, description, category, city, address, latitude, longitude, pricePerHour, minHours, maxCapacity, coverPhotoUrl, photoUrls, amenities, rules, active, averageRating, reviewCount, createdAt, updatedAt);
+            return new Space(id, host, title, description, category, city, address, latitude, longitude, pricePerHour, minHours, maxCapacity, coverPhotoUrl, photoUrls, amenities, rules, active, approved, averageRating, reviewCount, createdAt, updatedAt);
         }
     }
 }

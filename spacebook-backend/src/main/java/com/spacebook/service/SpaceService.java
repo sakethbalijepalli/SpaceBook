@@ -358,6 +358,7 @@ public class SpaceService {
                 .amenities(space.getAmenities() != null ? new ArrayList<>(space.getAmenities()) : null)
                 .rules(space.getRules())
                 .active(space.isActive())
+                .approved(space.isApproved())
                 .averageRating(space.getAverageRating())
                 .reviewCount(space.getReviewCount())
                 .host(hostDto)
