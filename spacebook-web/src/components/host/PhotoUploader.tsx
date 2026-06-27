@@ -59,21 +59,25 @@ export default function PhotoUploader({ photos, update }: PhotoUploaderProps) {
     }
 
     setUploading(true);
+    const uploaded: Photo[] = [];
     try {
-      const uploaded: Photo[] = [];
+      // Uploads run sequentially; commit whatever succeeded even if a later file fails,
+      // so already-stored photos aren't dropped and re-uploaded.
       for (const file of accepted) {
         const url = await uploadsApi.uploadPhoto(file);
         uploaded.push({ url, isCover: false, sortOrder: 0 });
       }
-      const merged = [...photos, ...uploaded].map((p, i) => ({ ...p, sortOrder: i }));
-      // Ensure exactly one cover photo.
-      if (!merged.some(p => p.isCover) && merged.length > 0) {
-        merged[0].isCover = true;
-      }
-      update('photos', merged);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
     } finally {
+      if (uploaded.length > 0) {
+        const merged = [...photos, ...uploaded].map((p, i) => ({ ...p, sortOrder: i }));
+        // Ensure exactly one cover photo.
+        if (!merged.some(p => p.isCover) && merged.length > 0) {
+          merged[0].isCover = true;
+        }
+        update('photos', merged);
+      }
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';
     }

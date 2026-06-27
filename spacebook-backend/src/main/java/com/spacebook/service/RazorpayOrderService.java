@@ -38,7 +38,10 @@ public class RazorpayOrderService {
      * @param amountPaise the order amount in paise
      * @param currency    the ISO currency code, e.g. {@code INR}
      * @param receipt     a caller-supplied receipt reference
-     * @return the Razorpay order id, or a mock id when unconfigured or on failure
+     * @return the Razorpay order id, or a mock id only when Razorpay is unconfigured
+     * @throws IllegalStateException if Razorpay is configured but order creation fails — minting a
+     *                               mock id here would persist a booking referencing an order
+     *                               Razorpay will never confirm, breaking the booking↔payment contract
      */
     public String createOrder(int amountPaise, String currency, String receipt) {
         if (keyId.isBlank() || keySecret.isBlank()) {
@@ -53,8 +56,8 @@ public class RazorpayOrderService {
             Order order = client.orders.create(request);
             return order.get("id");
         } catch (Exception ex) {
-            log.error("Razorpay order creation failed; falling back to a mock order id", ex);
-            return mockOrderId();
+            log.error("Razorpay order creation failed", ex);
+            throw new IllegalStateException("Razorpay order creation failed", ex);
         }
     }
 

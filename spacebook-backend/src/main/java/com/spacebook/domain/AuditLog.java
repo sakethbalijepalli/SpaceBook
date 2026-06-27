@@ -40,7 +40,10 @@ public class AuditLog {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = Instant.now();
+        // Default the timestamp on persist, but preserve any explicitly supplied value.
+        if (this.createdAt == null) {
+            this.createdAt = Instant.now();
+        }
     }
 
     // Default Constructor

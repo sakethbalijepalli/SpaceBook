@@ -25,6 +25,9 @@ import java.util.UUID;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
+    /** Upper bound on page size to avoid memory-heavy queries from oversized requests. */
+    private static final int MAX_PAGE_SIZE = 100;
+
     private final AdminService adminService;
     private final UserRepository userRepository;
 
@@ -47,7 +50,8 @@ public class AdminController {
     public ResponseEntity<ApiResponse<PaginatedResponse<SpaceDto>>> getPendingSpaces(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(adminService.getPendingSpaces(page, size)));
+        return ResponseEntity.ok(ApiResponse.ok(
+                adminService.getPendingSpaces(clampPage(page), clampSize(size))));
     }
 
     /**
@@ -86,6 +90,17 @@ public class AdminController {
     public ResponseEntity<ApiResponse<PaginatedResponse<AuditLogDto>>> getAuditLog(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(adminService.getAuditLog(page, size)));
+        return ResponseEntity.ok(ApiResponse.ok(
+                adminService.getAuditLog(clampPage(page), clampSize(size))));
+    }
+
+    /** Rejects negative page indices by flooring at zero. */
+    private static int clampPage(int page) {
+        return Math.max(0, page);
+    }
+
+    /** Clamps the page size to the range [1, {@value #MAX_PAGE_SIZE}]. */
+    private static int clampSize(int size) {
+        return Math.min(Math.max(1, size), MAX_PAGE_SIZE);
     }
 }

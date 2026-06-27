@@ -51,4 +51,13 @@ class AdminSecurityTest {
         mockMvc.perform(get("/admin/audit-log"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void pendingSpaces_asAdmin_isReachable() throws Exception {
+        // Confirms the role gate lets admins through — guards against an over-restrictive
+        // misconfiguration that would block every role.
+        mockMvc.perform(get("/admin/spaces/pending"))
+                .andExpect(status().isOk());
+    }
 }

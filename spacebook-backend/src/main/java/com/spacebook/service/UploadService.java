@@ -50,7 +50,8 @@ public class UploadService {
      * Generates a presigned PUT URL for an image upload owned by the given user.
      *
      * @param userId      the uploading user's id, used to namespace the object key
-     * @param fileName    the original file name (used only to log/derive extension fallback)
+     * @param fileName    the original file name (currently unused; the stored object's extension is
+     *                    derived from {@code contentType} via the allow-list)
      * @param contentType the image MIME type; must be in the allow-list
      * @return the presigned upload URL, the eventual public URL, the key, and the TTL
      * @throws IllegalStateException    if S3 uploads are not configured

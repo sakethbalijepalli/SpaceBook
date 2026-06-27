@@ -74,7 +74,7 @@ export default function Navbar() {
                 {user.role === 'admin' && (
                   <Link
                     href="/admin"
-                    className="text-sm font-medium text-gray-600 hover:text-violet-600 transition-colors"
+                    className="text-sm font-medium text-gray-600 hover:text-violet-600 transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500"
                   >
                     Admin
                   </Link>
@@ -86,7 +86,7 @@ export default function Navbar() {
                   My Bookings
                 </Link>
                 <div className="flex items-center space-x-3">
-                  <Link href="/profile" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
+                  <Link href="/profile" className="flex items-center space-x-2 hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-violet-500">
                     <div className="w-8 h-8 bg-violet-100 rounded-sm flex items-center justify-center">
                       <User className="w-4 h-4 text-violet-600" />
                     </div>
@@ -149,7 +149,7 @@ export default function Navbar() {
                 {user.role === 'admin' && (
                   <Link
                     href="/admin"
-                    className="block px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm"
+                    className="block px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
                     onClick={() => setMobileOpen(false)}
                   >
                     Admin
@@ -164,7 +164,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/profile"
-                  className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm"
+                  className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
                   onClick={() => setMobileOpen(false)}
                 >
                   <User className="w-4 h-4 text-violet-600" />
