@@ -91,6 +91,18 @@ class AdminServiceTest {
     }
 
     @Test
+    void approveSpace_alreadyApproved_isNoOpAndWritesNoAudit() {
+        space.setApproved(true);
+        when(spaceRepository.findById(spaceId)).thenReturn(java.util.Optional.of(space));
+        when(spaceService.convertToDto(space)).thenReturn(new SpaceDto());
+
+        adminService.approveSpace(spaceId, admin);
+
+        verify(auditLogRepository, never()).save(any());
+        verify(spaceRepository, never()).save(any());
+    }
+
+    @Test
     void approveSpace_missingSpace_throws() {
         when(spaceRepository.findById(spaceId)).thenReturn(java.util.Optional.empty());
 

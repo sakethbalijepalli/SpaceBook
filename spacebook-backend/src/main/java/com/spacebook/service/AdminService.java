@@ -82,6 +82,12 @@ public class AdminService {
         Space space = spaceRepository.findById(spaceId)
                 .orElseThrow(() -> new IllegalArgumentException("Space not found"));
 
+        // Idempotent: re-approving an already-approved listing is a no-op and must not
+        // write a duplicate audit entry.
+        if (space.isApproved()) {
+            return spaceService.convertToDto(space);
+        }
+
         space.setApproved(true);
         Space saved = spaceRepository.save(space);
 

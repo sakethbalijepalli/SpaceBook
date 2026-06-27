@@ -10,6 +10,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequ
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -61,7 +62,7 @@ public class UploadService {
             throw new IllegalStateException("Uploads not configured");
         }
 
-        String normalizedType = contentType == null ? "" : contentType.toLowerCase();
+        String normalizedType = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
         String extension = ALLOWED_TYPES.get(normalizedType);
         if (extension == null) {
             throw new IllegalArgumentException("Unsupported image type: " + contentType);

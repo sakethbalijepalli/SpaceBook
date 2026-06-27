@@ -9,6 +9,10 @@ import type { ListingFormValues, UpdateField } from './listing-constants';
 
 type Photo = ListingFormValues['photos'][number];
 
+/** Upload guards (server-side enforcement is a documented OQ-001 residual). */
+const MAX_PHOTOS = 10;
+const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+
 interface PhotoUploaderProps {
   photos: Photo[];
   update: UpdateField;
@@ -29,10 +33,35 @@ export default function PhotoUploader({ photos, update }: PhotoUploaderProps) {
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
     setError(null);
+
+    const selected = Array.from(fileList);
+    const oversized = selected.filter(f => f.size > MAX_FILE_BYTES);
+    const withinSize = selected.filter(f => f.size <= MAX_FILE_BYTES);
+
+    const remainingSlots = MAX_PHOTOS - photos.length;
+    if (remainingSlots <= 0) {
+      setError(`You can upload at most ${MAX_PHOTOS} photos.`);
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+
+    const accepted = withinSize.slice(0, remainingSlots);
+    const skipped = (selected.length - accepted.length);
+    if (skipped > 0) {
+      const reasons = [];
+      if (oversized.length > 0) reasons.push(`${oversized.length} over 5 MB`);
+      if (withinSize.length > remainingSlots) reasons.push(`max ${MAX_PHOTOS} photos`);
+      setError(`Skipped ${skipped} file(s) (${reasons.join('; ')}).`);
+    }
+    if (accepted.length === 0) {
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+
     setUploading(true);
     try {
       const uploaded: Photo[] = [];
-      for (const file of Array.from(fileList)) {
+      for (const file of accepted) {
         const url = await uploadsApi.uploadPhoto(file);
         uploaded.push({ url, isCover: false, sortOrder: 0 });
       }
