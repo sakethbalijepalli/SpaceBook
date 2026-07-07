@@ -28,9 +28,18 @@ class UploadServiceTest {
     private S3Presigner presigner;
 
     private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-0000000000aa");
+    private static final long ONE_KB = 1024L;
+    private static final long MB = 1024L * 1024;
 
     private UploadService service() {
         return new UploadService(presignerProvider, "my-bucket", "ap-south-1", 10);
+    }
+
+    private PresignedPutObjectRequest stubPresigner() throws Exception {
+        PresignedPutObjectRequest presigned = mock(PresignedPutObjectRequest.class);
+        when(presigned.url()).thenReturn(URI.create("https://my-bucket.s3.amazonaws.com/upload").toURL());
+        when(presigner.presignPutObject(any(PutObjectPresignRequest.class))).thenReturn(presigned);
+        return presigned;
     }
 
     @Test
@@ -38,35 +47,67 @@ class UploadServiceTest {
         when(presignerProvider.getIfAvailable()).thenReturn(null);
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> service().presignUpload(USER_ID, "a.jpg", "image/jpeg"));
+                () -> service().presignUpload(USER_ID, "a.jpg", "image/jpeg", ONE_KB));
         assertEquals("Uploads not configured", ex.getMessage());
     }
 
     @Test
-    void presign_rejectsNonImageContentType() {
+    void presign_rejectsUnsupportedContentType() {
         when(presignerProvider.getIfAvailable()).thenReturn(presigner);
 
         assertThrows(IllegalArgumentException.class,
-                () -> service().presignUpload(USER_ID, "doc.pdf", "application/pdf"));
+                () -> service().presignUpload(USER_ID, "doc.pdf", "application/pdf", ONE_KB));
         verify(presigner, never()).presignPutObject(any(PutObjectPresignRequest.class));
     }
 
     @Test
-    void presign_buildsImageKeyAndPublicUrl() throws Exception {
+    void presign_rejectsOversizedImage() {
         when(presignerProvider.getIfAvailable()).thenReturn(presigner);
 
-        PresignedPutObjectRequest presigned = mock(PresignedPutObjectRequest.class);
-        when(presigned.url()).thenReturn(URI.create("https://my-bucket.s3.amazonaws.com/upload").toURL());
-        when(presigner.presignPutObject(any(PutObjectPresignRequest.class))).thenReturn(presigned);
+        assertThrows(IllegalArgumentException.class,
+                () -> service().presignUpload(USER_ID, "big.jpg", "image/jpeg", 6 * MB));
+        verify(presigner, never()).presignPutObject(any(PutObjectPresignRequest.class));
+    }
+
+    @Test
+    void presign_rejectsOversizedVideo() {
+        when(presignerProvider.getIfAvailable()).thenReturn(presigner);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service().presignUpload(USER_ID, "big.mp4", "video/mp4", 51 * MB));
+        verify(presigner, never()).presignPutObject(any(PutObjectPresignRequest.class));
+    }
+
+    @Test
+    void presign_allowsVideoUpToFiftyMb() throws Exception {
+        when(presignerProvider.getIfAvailable()).thenReturn(presigner);
+        stubPresigner();
 
         ArgumentCaptor<PutObjectPresignRequest> captor = ArgumentCaptor.forClass(PutObjectPresignRequest.class);
 
-        PresignResponse res = service().presignUpload(USER_ID, "photo.PNG", "image/png");
+        PresignResponse res = service().presignUpload(USER_ID, "clip.MOV", "video/quicktime", 50 * MB);
 
         verify(presigner).presignPutObject(captor.capture());
         String key = captor.getValue().putObjectRequest().key();
+        assertTrue(key.endsWith(".mov"), "key should use the mov extension for video/quicktime");
+        assertEquals(key, res.key());
+    }
+
+    @Test
+    void presign_buildsImageKeyPublicUrlAndBindsContentLength() throws Exception {
+        when(presignerProvider.getIfAvailable()).thenReturn(presigner);
+        stubPresigner();
+
+        ArgumentCaptor<PutObjectPresignRequest> captor = ArgumentCaptor.forClass(PutObjectPresignRequest.class);
+
+        PresignResponse res = service().presignUpload(USER_ID, "photo.PNG", "image/png", 2 * MB);
+
+        verify(presigner).presignPutObject(captor.capture());
+        var objectRequest = captor.getValue().putObjectRequest();
+        String key = objectRequest.key();
         assertTrue(key.startsWith("spaces/" + USER_ID + "/"), "key should be namespaced by user id");
         assertTrue(key.endsWith(".png"), "key should use the png extension for image/png");
+        assertEquals(2 * MB, objectRequest.contentLength(), "presigned request should bind the declared size");
 
         assertEquals(key, res.key());
         assertEquals("https://my-bucket.s3.ap-south-1.amazonaws.com/" + key, res.publicUrl());

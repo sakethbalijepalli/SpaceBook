@@ -47,7 +47,7 @@ public class UploadController {
         }
         try {
             PresignResponse response = uploadService.presignUpload(
-                    userPrincipal.getId(), request.fileName(), request.contentType());
+                    userPrincipal.getId(), request.fileName(), request.contentType(), request.contentLength());
             return ResponseEntity.ok(ApiResponse.ok(response));
         } catch (IllegalStateException ex) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)

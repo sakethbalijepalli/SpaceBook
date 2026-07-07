@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button';
 import ListingWizard, { defaultListingForm } from '@/components/host/ListingWizard';
 import type { ListingFormValues } from '@/components/host/ListingWizard';
 import { useSpaceDetail, useUpdateSpace } from '@/hooks/useSpaces';
-import { paiseToRupees } from '@/lib/utils';
+import { paiseToRupees, isVideoUrl } from '@/lib/utils';
 import type { Space } from '@/types';
 
 /**
@@ -38,11 +38,16 @@ function toFormValues(space: Space): ListingFormValues {
     maxCapacity: String(space.maxCapacity),
     amenities: space.amenities ?? [],
     rules: space.rules ?? '',
-    photos: (space.photos ?? []).map((p, i) => ({
-      url: p.url,
-      isCover: space.coverPhotoUrl ? p.url === space.coverPhotoUrl : i === 0,
-      sortOrder: i,
-    })),
+    photos: (space.photos ?? []).map((p, i) => {
+      const kind: 'image' | 'video' = p.kind ?? (isVideoUrl(p.url) ? 'video' : 'image');
+      return {
+        url: p.url,
+        // Cover is always an image; never seed a video as cover.
+        isCover: kind === 'image' && (space.coverPhotoUrl ? p.url === space.coverPhotoUrl : i === 0),
+        sortOrder: i,
+        kind,
+      };
+    }),
     availability,
   };
 }

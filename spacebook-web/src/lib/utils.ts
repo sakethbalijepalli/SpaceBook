@@ -171,3 +171,15 @@ export function getCategoryEmoji(category: string): string {
   };
   return map[category] ?? '🏢';
 }
+
+/**
+ * Returns true if a media URL points to a video, based on its file extension.
+ * Used to derive media kind when only the URL is available (e.g. persisted listings).
+ *
+ * @param url - The media URL to inspect
+ * @returns Whether the URL's path ends with a known video extension
+ */
+export function isVideoUrl(url: string): boolean {
+  const path = url.split('?')[0].toLowerCase();
+  return /\.(mp4|webm|mov)$/.test(path);
+}

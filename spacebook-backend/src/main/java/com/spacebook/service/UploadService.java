@@ -21,12 +21,19 @@ import java.util.UUID;
 @Service
 public class UploadService {
 
-    /** Allowed image content types mapped to the extension used for the stored object. */
+    /** Allowed image and video content types mapped to the extension used for the stored object. */
     private static final Map<String, String> ALLOWED_TYPES = Map.of(
             "image/jpeg", "jpg",
             "image/png", "png",
-            "image/webp", "webp"
+            "image/webp", "webp",
+            "video/mp4", "mp4",
+            "video/webm", "webm",
+            "video/quicktime", "mov"
     );
+
+    /** Per-file size caps, applied by media kind. */
+    private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;   // 5 MB
+    private static final long MAX_VIDEO_BYTES = 50L * 1024 * 1024;  // 50 MB
 
     private final ObjectProvider<S3Presigner> presignerProvider;
     private final String bucket;
@@ -47,17 +54,19 @@ public class UploadService {
     }
 
     /**
-     * Generates a presigned PUT URL for an image upload owned by the given user.
+     * Generates a presigned PUT URL for an image or video upload owned by the given user.
      *
-     * @param userId      the uploading user's id, used to namespace the object key
-     * @param fileName    the original file name (currently unused; the stored object's extension is
-     *                    derived from {@code contentType} via the allow-list)
-     * @param contentType the image MIME type; must be in the allow-list
+     * @param userId        the uploading user's id, used to namespace the object key
+     * @param fileName      the original file name (currently unused; the stored object's extension is
+     *                      derived from {@code contentType} via the allow-list)
+     * @param contentType   the media MIME type; must be an allowed image or video type
+     * @param contentLength the declared upload size in bytes; must be within the per-kind cap
      * @return the presigned upload URL, the eventual public URL, the key, and the TTL
      * @throws IllegalStateException    if S3 uploads are not configured
-     * @throws IllegalArgumentException if the content type is not an allowed image type
+     * @throws IllegalArgumentException if the content type is not allowed, or the size is invalid or
+     *                                  exceeds the per-kind limit (5 MB image / 50 MB video)
      */
-    public PresignResponse presignUpload(UUID userId, String fileName, String contentType) {
+    public PresignResponse presignUpload(UUID userId, String fileName, String contentType, long contentLength) {
         S3Presigner presigner = presignerProvider.getIfAvailable();
         if (presigner == null) {
             throw new IllegalStateException("Uploads not configured");
@@ -66,7 +75,14 @@ public class UploadService {
         String normalizedType = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
         String extension = ALLOWED_TYPES.get(normalizedType);
         if (extension == null) {
-            throw new IllegalArgumentException("Unsupported image type: " + contentType);
+            throw new IllegalArgumentException("Unsupported media type: " + contentType);
+        }
+
+        boolean isVideo = normalizedType.startsWith("video/");
+        long maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+        if (contentLength <= 0 || contentLength > maxBytes) {
+            throw new IllegalArgumentException(
+                    (isVideo ? "Video" : "Image") + " exceeds the " + (maxBytes / (1024 * 1024)) + " MB limit");
         }
 
         String key = "spaces/" + userId + "/" + UUID.randomUUID() + "." + extension;
@@ -76,6 +92,7 @@ public class UploadService {
                 .bucket(bucket)
                 .key(key)
                 .contentType(normalizedType)
+                .contentLength(contentLength)
                 .build();
 
         PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()

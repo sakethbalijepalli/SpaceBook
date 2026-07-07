@@ -38,6 +38,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: blob: https://*.amazonaws.com https://*.r2.dev",
+              "media-src 'self' blob: https://*.amazonaws.com https://*.r2.dev",
               "connect-src 'self' https://api.spacebookindia.com https://lumberjack-cx.razorpay.com",
               "frame-src https://api.razorpay.com https://checkout.razorpay.com",
             ].join("; "),

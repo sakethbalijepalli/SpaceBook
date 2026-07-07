@@ -22,9 +22,11 @@
 - [x] Photo upload via S3 presigned URLs (OQ-001): AWS SDK v2, conditional `S3Presigner`, `POST /uploads/presign` (image-only, 503 when unconfigured), `PhotoUploader` wired into the listing wizard. Boots without AWS creds.
 - [x] Razorpay checkout scaffold (OQ-003, test mode): `razorpay-java`, `RazorpayOrderService` (real order when keys set, else `order_mock_…`), `BookingService` wired, frontend guards on `NEXT_PUBLIC_RAZORPAY_KEY_ID`. Mock fallback retained.
 
+- [x] OQ-001 media upload hardening: images + **videos** (MP4/WebM/MOV @ 50 MB; images @ 5 MB), server-side per-kind size caps + combined `@Size(max=15)`, video-aware `PhotoUploader`, public `MediaGallery` with `<video>` playback, CSP `media-src`. Backend 81/81; FE tsc/eslint clean.
+
 ## Blocked (see OPEN_QUESTIONS.md)
 - [ ] OQ-003 real test-mode payments — needs a Razorpay test **secret** in backend env + human end-to-end verification (scaffold shipped).
-- [ ] OQ-001 server-side size/photo-count limits — content-type whitelist only so far.
+- [ ] OQ-001 residuals — media kind derived (not persisted); no per-user storage quota.
 
 ## In progress
 *None*

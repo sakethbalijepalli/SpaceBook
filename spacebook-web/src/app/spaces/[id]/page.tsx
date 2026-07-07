@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
+import MediaGallery from '@/components/spaces/MediaGallery';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -292,6 +293,9 @@ export default function SpaceDetailPage() {
                   </div>
                 )}
               </div>
+
+              {/* Media gallery — all uploaded images + videos except the cover (shown above) */}
+              <MediaGallery photos={space.photos.filter(p => p.url !== space.coverPhotoUrl)} />
 
               {/* Title + Meta */}
               <div>
