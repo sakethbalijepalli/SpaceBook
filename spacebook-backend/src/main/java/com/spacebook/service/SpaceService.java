@@ -202,6 +202,20 @@ public class SpaceService {
         spaceRepository.save(space);
     }
 
+    @Transactional(readOnly = true)
+    public PaginatedResponse<SpaceDto> getHostSpaces(User host) {
+        List<Space> spaces = spaceRepository.findByHostIdAndActiveTrue(host.getId());
+        List<SpaceDto> dtos = spaces.stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
+
+        return PaginatedResponse.<SpaceDto>builder()
+                .items(dtos)
+                .cursor(null)
+                .hasMore(false)
+                .build();
+    }
+
     private void updateSpaceEntity(Space space, SpaceDto dto) {
         space.setTitle(dto.getTitle());
         space.setDescription(dto.getDescription());

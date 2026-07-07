@@ -125,4 +125,21 @@ public class SpaceController {
             return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", ex.getMessage()));
         }
     }
+
+    @GetMapping("/mine")
+    public ResponseEntity<ApiResponse<PaginatedResponse<SpaceDto>>> getMySpaces(
+            @AuthenticationPrincipal UserPrincipal userPrincipal
+    ) {
+        if (userPrincipal == null) {
+            return ResponseEntity.status(401).build();
+        }
+
+        User host = userRepository.findById(userPrincipal.getId()).orElse(null);
+        if (host == null) {
+            return ResponseEntity.status(401).build();
+        }
+
+        PaginatedResponse<SpaceDto> response = spaceService.getHostSpaces(host);
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
 }
