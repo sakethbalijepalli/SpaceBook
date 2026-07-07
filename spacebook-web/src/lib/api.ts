@@ -288,7 +288,7 @@ export const spacesApi = {
         coverPhotoUrl: payload.coverPhotoUrl ?? null,
         photos: payload.photos.map((p, i) => ({
           id: `${id}-p-${i}`, spaceId: id,
-          url: p.url, isCover: p.isCover, sortOrder: p.sortOrder,
+          url: p.url, isCover: p.isCover, sortOrder: p.sortOrder, kind: p.kind,
         })),
         availabilityWindows: payload.availabilityWindows.map((w, i) => ({
           id: `${id}-aw-${i}`, spaceId: id,
@@ -349,7 +349,7 @@ export const spacesApi = {
         coverPhotoUrl: payload.coverPhotoUrl ?? null,
         photos: payload.photos.map((p, i) => ({
           id: `${id}-p-${i}`, spaceId: id,
-          url: p.url, isCover: p.isCover, sortOrder: p.sortOrder,
+          url: p.url, isCover: p.isCover, sortOrder: p.sortOrder, kind: p.kind,
         })),
         availabilityWindows: payload.availabilityWindows.map((w, i) => ({
           id: `${id}-aw-${i}`, spaceId: id,
@@ -432,15 +432,15 @@ export const adminApi = {
 // ─── Uploads API ────────────────────────────────────────────
 
 export const uploadsApi = {
-  /** Requests a presigned S3 PUT URL for a photo upload. */
-  presign: async (fileName: string, contentType: string): Promise<ApiResponse<PresignResponse>> => {
+  /** Requests a presigned S3 PUT URL for a media upload (image or video). */
+  presign: async (fileName: string, contentType: string, fileSize: number): Promise<ApiResponse<PresignResponse>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 200));
       return mockResponse({ uploadUrl: '', publicUrl: '', key: '', expiresInSeconds: 0 });
     }
     return fetchApi('/api/v1/uploads/presign', {
       method: 'POST',
-      body: JSON.stringify({ fileName, contentType }),
+      body: JSON.stringify({ fileName, contentType, contentLength: fileSize }),
     });
   },
 
@@ -460,7 +460,7 @@ export const uploadsApi = {
   },
 
   /**
-   * Convenience: presigns and uploads a photo, returning the URL it will be served from.
+   * Convenience: presigns and uploads a media file, returning the URL it will be served from.
    * In mock mode no network call is made — a local object URL is returned so the wizard
    * round-trips offline.
    */
@@ -469,7 +469,7 @@ export const uploadsApi = {
       await new Promise(r => setTimeout(r, 300));
       return URL.createObjectURL(file);
     }
-    const presigned = await uploadsApi.presign(file.name, file.type);
+    const presigned = await uploadsApi.presign(file.name, file.type, file.size);
     if (!presigned.success) {
       throw new Error(presigned.error?.message ?? 'Could not start upload');
     }

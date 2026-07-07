@@ -2,11 +2,16 @@ package com.spacebook.dto;
 
 import com.spacebook.domain.City;
 import com.spacebook.domain.SpaceCategory;
+import jakarta.validation.constraints.Size;
 
 import java.util.List;
 import java.util.UUID;
 
 public class SpaceDto {
+
+    /** Maximum number of media items (images + videos, combined) allowed per listing. */
+    public static final int MAX_PHOTOS = 15;
+
     private UUID id;
     private String title;
     private String description;
@@ -19,6 +24,7 @@ public class SpaceDto {
     private int minHours;
     private int maxCapacity;
     private String coverPhotoUrl;
+    @Size(max = MAX_PHOTOS, message = "A listing can have at most 15 photos or videos")
     private List<SpacePhotoDto> photos;
     private List<AvailabilityWindowDto> availabilityWindows;
     private List<String> amenities;

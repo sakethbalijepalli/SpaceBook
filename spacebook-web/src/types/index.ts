@@ -65,12 +65,17 @@ export interface User {
   updatedAt: string;
 }
 
+/** Media kind for a listing item — images and videos are both supported. */
+export type MediaKind = 'image' | 'video';
+
 export interface SpacePhoto {
   id: string;
   spaceId: string;
   url: string;
   isCover: boolean;
   sortOrder: number;
+  /** Optional; when absent it is derived from the URL extension (see `isVideoUrl`). */
+  kind?: MediaKind;
 }
 
 export interface AvailabilityWindow {
@@ -265,7 +270,7 @@ export interface CreateSpaceRequest {
   amenities: string[];
   rules: string | null;
   availabilityWindows: { dayOfWeek: number; openTime: string; closeTime: string }[];
-  photos: { url: string; isCover: boolean; sortOrder: number }[];
+  photos: { url: string; isCover: boolean; sortOrder: number; kind?: MediaKind }[];
   coverPhotoUrl: string | null;
 }
 

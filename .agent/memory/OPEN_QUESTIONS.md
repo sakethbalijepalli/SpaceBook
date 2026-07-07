@@ -2,14 +2,21 @@
 
 ## OQ-001: Photo Upload / Presigned URLs (MEDIUM-HIGH risk)
 
-**Status:** ✅ IMPLEMENTED (AWS S3 presigned URLs, user-approved).
-- `POST /uploads/presign` (auth required) issues a presigned PUT for `image/jpeg|png|webp`
-  under `spaces/{userId}/{uuid}.{ext}`. `S3Presigner` is a conditional bean (created only when
-  `spacebook.aws.s3.bucket`+`region` are set); unconfigured → 503. Creds via env (`AWS_*`).
-- Frontend: `uploadsApi` + `PhotoUploader` (multi-select, thumbnails, cover toggle, remove);
-  wizard form/schema/payload carry `photos` + `coverPhotoUrl`; mock mode uses local object URLs.
-- **Residual:** per-file size cap and the 10-photo limit are not yet enforced server-side
-  (only the content-type whitelist is); add a signed-policy size guard before going live.
+**Status:** ✅ IMPLEMENTED (AWS S3 presigned URLs) + ✅ images **and videos** with server-side limits
+and a public gallery (user-approved).
+- `POST /uploads/presign` (auth required) issues a presigned PUT for images (`image/jpeg|png|webp`,
+  5 MB) and videos (`video/mp4|webm|quicktime`, 50 MB) under `spaces/{userId}/{uuid}.{ext}`.
+  `S3Presigner` is a conditional bean (bucket+region set); unconfigured → 503. Creds via env (`AWS_*`).
+- **Server-side enforcement**: `presignUpload` rejects a declared `contentLength` over the per-kind
+  cap (400) and binds `.contentLength()` into the signed PUT; `SpaceDto.photos` carries
+  `@Size(max=15)` (combined images+videos) enforced on create/update.
+- Frontend: `uploadsApi` + `PhotoUploader` (image/video multi-select, video previews, cover is
+  image-only), `MediaGallery` on the detail page plays videos, CSP gains `media-src`. Media kind is
+  `photo.kind` or derived via `isVideoUrl`. Mock mode uses local object URLs.
+- **Residual:** media kind is derived from the URL extension (not persisted — a `space_photos`
+  column could be added later); no per-user storage quota; byte-exact S3 enforcement relies on the
+  bound content-length (the declared size is trusted up to the cap; true enforcement would need
+  presigned POST, not cleanly supported by AWS Java SDK v2).
 
 **What's needed:**
 - `POST /upload/presign` endpoint (new dep: AWS SDK or Cloudflare R2 SDK)

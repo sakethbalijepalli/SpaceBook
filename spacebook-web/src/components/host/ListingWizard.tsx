@@ -29,6 +29,7 @@ const listingSchema = z.object({
     url: z.string(),
     isCover: z.boolean(),
     sortOrder: z.number().int(),
+    kind: z.enum(['image', 'video']),
   })),
   coverPhotoUrl: z.string().nullable(),
   availabilityWindows: z.array(z.object({
@@ -125,8 +126,9 @@ export default function ListingWizard({
         maxCapacity: Number(form.maxCapacity),
         amenities: form.amenities,
         rules: form.rules.trim() || null,
-        photos: form.photos.map((p, i) => ({ url: p.url, isCover: p.isCover, sortOrder: i })),
-        coverPhotoUrl: form.photos.find(p => p.isCover)?.url ?? form.photos[0]?.url ?? null,
+        photos: form.photos.map((p, i) => ({ url: p.url, isCover: p.isCover, sortOrder: i, kind: p.kind })),
+        coverPhotoUrl: form.photos.find(p => p.isCover && p.kind === 'image')?.url
+          ?? form.photos.find(p => p.kind === 'image')?.url ?? null,
         availabilityWindows,
       }) as CreateSpaceRequest;
 

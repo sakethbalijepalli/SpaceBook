@@ -24,7 +24,7 @@ export interface ListingFormValues {
   maxCapacity: string;
   amenities: string[];
   rules: string;
-  photos: { url: string; isCover: boolean; sortOrder: number }[];
+  photos: { url: string; isCover: boolean; sortOrder: number; kind: 'image' | 'video' }[];
   availability: { enabled: boolean; openTime: string; closeTime: string }[];
 }
 
