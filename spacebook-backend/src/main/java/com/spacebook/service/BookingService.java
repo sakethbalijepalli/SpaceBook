@@ -176,20 +176,24 @@ public class BookingService {
 
         boolean isGuest = booking.getGuest().getId().equals(user.getId());
         boolean isHost = booking.getSpace().getHost().getId().equals(user.getId());
+        boolean isAdmin = user.getRole() == UserRole.ADMIN;
 
-        // Admins are intentionally not permitted on this path: there is no CANCELLED_ADMIN status
-        // yet, so an admin cancellation would be mislabeled as host-cancelled (see OQ-002, item 5).
-        if (!isGuest && !isHost) {
+        if (!isGuest && !isHost && !isAdmin) {
             throw new IllegalStateException("You do not have permission to cancel this booking");
         }
 
         if (booking.getStatus() == BookingStatus.CANCELLED_GUEST ||
             booking.getStatus() == BookingStatus.CANCELLED_HOST ||
+            booking.getStatus() == BookingStatus.CANCELLED_ADMIN ||
             booking.getStatus() == BookingStatus.COMPLETED) {
             throw new IllegalStateException("Booking cannot be cancelled in status: " + booking.getStatus());
         }
 
-        BookingStatus cancelStatus = isGuest ? BookingStatus.CANCELLED_GUEST : BookingStatus.CANCELLED_HOST;
+        // Attribute the cancellation to the acting party. The guest/host checks take precedence so an
+        // admin who is also the guest or host is still recorded as such; a pure admin gets CANCELLED_ADMIN.
+        BookingStatus cancelStatus = isGuest ? BookingStatus.CANCELLED_GUEST
+                : isHost ? BookingStatus.CANCELLED_HOST
+                : BookingStatus.CANCELLED_ADMIN;
         booking.setStatus(cancelStatus);
         booking.setCancellationReason(reason);
         Booking saved = bookingRepository.save(booking);

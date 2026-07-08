@@ -298,6 +298,36 @@ class BookingServiceTest {
     }
 
     @Test
+    void cancelBooking_byAdmin_shouldCancelAndStatusBeCancelledAdmin() {
+        Booking booking = Booking.builder()
+                .id(bookingId)
+                .guest(guest)
+                .space(space)
+                .status(BookingStatus.CONFIRMED)
+                .build();
+
+        User admin = User.builder().id(UUID.randomUUID()).role(UserRole.ADMIN).build();
+
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
+        when(spaceService.convertToDto(any(Space.class))).thenReturn(new SpaceDto());
+
+        BookingDto result = bookingService.cancelBooking(bookingId, "Policy violation", admin);
+
+        assertNotNull(result);
+        assertEquals(BookingStatus.CANCELLED_ADMIN, result.getStatus());
+        verify(bookingRepository, times(1)).save(argThat(b -> {
+            assertEquals(BookingStatus.CANCELLED_ADMIN, b.getStatus());
+            assertEquals("Policy violation", b.getCancellationReason());
+            return true;
+        }));
+        ArgumentCaptor<BookingNotificationContext> ctxCaptor =
+                ArgumentCaptor.forClass(BookingNotificationContext.class);
+        verify(notificationService).notifyBookingCancelled(ctxCaptor.capture());
+        assertEquals(BookingStatus.CANCELLED_ADMIN, ctxCaptor.getValue().status());
+    }
+
+    @Test
     void cancelBooking_byUnauthorizedUser_shouldThrowException() {
         Booking booking = Booking.builder()
                 .id(bookingId)

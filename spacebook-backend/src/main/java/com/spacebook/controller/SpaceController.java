@@ -3,6 +3,7 @@ package com.spacebook.controller;
 import com.spacebook.domain.City;
 import com.spacebook.domain.SpaceCategory;
 import com.spacebook.domain.User;
+import com.spacebook.domain.UserRole;
 import com.spacebook.dto.ApiResponse;
 import com.spacebook.dto.PaginatedResponse;
 import com.spacebook.dto.SpaceDto;
@@ -86,15 +87,23 @@ public class SpaceController {
     }
 
     /**
-     * Retrieves a space by its identifier.
+     * Retrieves a space by its identifier, applying the approval visibility gate.
      *
-     * @param  id  the space identifier
-     * @return     the requested space, or HTTP 404 if no space matches the identifier
+     * <p>Approved listings are public. A pending listing is visible only to its owning host and to
+     * admins; for anyone else it returns HTTP 404 so its existence is not disclosed.
+     *
+     * @param  id            the space identifier
+     * @param  userPrincipal the authenticated principal, or {@code null} for an anonymous request
+     * @return               the requested space, or HTTP 404 if it does not exist or is not visible
      */
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<SpaceDto>> getSpaceById(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<SpaceDto>> getSpaceById(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        UUID viewerId = userPrincipal != null ? userPrincipal.getId() : null;
+        boolean isAdmin = userPrincipal != null && userPrincipal.getRole() == UserRole.ADMIN;
         try {
-            SpaceDto space = spaceService.getById(id);
+            SpaceDto space = spaceService.getVisibleById(id, viewerId, isAdmin);
             return ResponseEntity.ok(ApiResponse.ok(space));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.notFound().build();

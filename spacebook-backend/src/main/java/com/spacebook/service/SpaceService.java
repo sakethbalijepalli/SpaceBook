@@ -92,7 +92,7 @@ public class SpaceService {
     }
 
     /**
-     * Retrieves a space by its identifier.
+     * Retrieves a space by its identifier without applying the approval visibility gate.
      *
      * @param id the space identifier
      * @return the space details
@@ -102,6 +102,37 @@ public class SpaceService {
     public SpaceDto getById(UUID id) {
         Space space = spaceRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Space not found with id: " + id));
+        return convertToDto(space);
+    }
+
+    /**
+     * Retrieves a space by its identifier, applying the approval visibility gate.
+     *
+     * <p>A pending (unapproved) listing must not be exposed to the public: it is only visible to its
+     * owning host and to admins for preview. Any other viewer is treated as if the listing does not
+     * exist, so the controller returns a 404 rather than leaking the existence of unapproved content.
+     *
+     * @param id       the space identifier
+     * @param viewerId the id of the authenticated viewer, or {@code null} for an anonymous request
+     * @param isAdmin  whether the viewer is an admin
+     * @return the space details
+     * @throws IllegalArgumentException if no space matches the identifier or the viewer may not see it
+     */
+    @Transactional(readOnly = true)
+    public SpaceDto getVisibleById(UUID id, UUID viewerId, boolean isAdmin) {
+        Space space = spaceRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Space not found with id: " + id));
+
+        if (!space.isApproved()) {
+            boolean isOwner = viewerId != null
+                    && space.getHost() != null
+                    && space.getHost().getId().equals(viewerId);
+            if (!isOwner && !isAdmin) {
+                // Treat as not found — do not disclose that a pending listing exists.
+                throw new IllegalArgumentException("Space not found with id: " + id);
+            }
+        }
+
         return convertToDto(space);
     }
 

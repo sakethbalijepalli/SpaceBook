@@ -8,6 +8,7 @@ import com.spacebook.dto.SpaceDto;
 import com.spacebook.repository.UserRepository;
 import com.spacebook.security.UserPrincipal;
 import com.spacebook.service.AdminService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -59,12 +60,14 @@ public class AdminController {
      *
      * @param id            the listing identifier
      * @param userPrincipal the authenticated admin principal
+     * @param request       the HTTP request, used to capture the originating client IP
      * @return the approved listing, a 401 if no principal is present, or a 400 on failure
      */
     @PutMapping("/spaces/{id}/approve")
     public ResponseEntity<ApiResponse<SpaceDto>> approveSpace(
             @PathVariable UUID id,
-            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            HttpServletRequest request) {
         if (userPrincipal == null) {
             return ResponseEntity.status(401).build();
         }
@@ -73,7 +76,8 @@ public class AdminController {
             return ResponseEntity.status(401).build();
         }
         try {
-            return ResponseEntity.ok(ApiResponse.ok(adminService.approveSpace(id, admin.get())));
+            return ResponseEntity.ok(ApiResponse.ok(
+                    adminService.approveSpace(id, admin.get(), clientIp(request))));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", ex.getMessage()));
         }
@@ -102,5 +106,17 @@ public class AdminController {
     /** Clamps the page size to the range [1, {@value #MAX_PAGE_SIZE}]. */
     private static int clampSize(int size) {
         return Math.min(Math.max(1, size), MAX_PAGE_SIZE);
+    }
+
+    /**
+     * Resolves the originating client IP, preferring the first hop in {@code X-Forwarded-For}
+     * (set by a trusted proxy) and falling back to the socket's remote address.
+     */
+    private static String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }
