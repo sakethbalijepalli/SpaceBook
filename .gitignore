@@ -46,3 +46,6 @@ spacebook-backend/db/*.db
 !.env.example
 spacebook-web/.env*
 !spacebook-web/.env.example
+
+# Agent working notes — local only, never committed
+.agent/
