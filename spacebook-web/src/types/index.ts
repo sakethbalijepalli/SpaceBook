@@ -22,6 +22,7 @@ export type BookingStatus =
   | 'confirmed'
   | 'cancelled_guest'
   | 'cancelled_host'
+  | 'cancelled_admin'
   | 'completed'
   | 'refunded';
 
@@ -47,6 +48,7 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   confirmed: 'CONFIRMED',
   cancelled_guest: 'CANCELLED',
   cancelled_host: 'CANCELLED',
+  cancelled_admin: 'CANCELLED',
   completed: 'COMPLETED',
   refunded: 'REFUNDED',
 };

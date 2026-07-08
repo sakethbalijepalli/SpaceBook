@@ -108,6 +108,52 @@ class SpaceServiceTest {
     }
 
     @Test
+    void getVisibleById_approvedSpace_isVisibleToAnonymousViewer() {
+        space.setApproved(true);
+        when(spaceRepository.findById(spaceId)).thenReturn(Optional.of(space));
+        when(availabilityWindowRepository.findBySpaceId(spaceId)).thenReturn(Collections.emptyList());
+
+        SpaceDto dto = spaceService.getVisibleById(spaceId, null, false);
+
+        assertNotNull(dto);
+        assertEquals(spaceId, dto.getId());
+    }
+
+    @Test
+    void getVisibleById_pendingSpace_isHiddenFromPublic() {
+        space.setApproved(false);
+        when(spaceRepository.findById(spaceId)).thenReturn(Optional.of(space));
+
+        UUID stranger = UUID.randomUUID();
+        assertThrows(IllegalArgumentException.class,
+                () -> spaceService.getVisibleById(spaceId, stranger, false));
+    }
+
+    @Test
+    void getVisibleById_pendingSpace_isVisibleToOwningHost() {
+        space.setApproved(false);
+        when(spaceRepository.findById(spaceId)).thenReturn(Optional.of(space));
+        when(availabilityWindowRepository.findBySpaceId(spaceId)).thenReturn(Collections.emptyList());
+
+        SpaceDto dto = spaceService.getVisibleById(spaceId, host.getId(), false);
+
+        assertNotNull(dto);
+        assertEquals(spaceId, dto.getId());
+    }
+
+    @Test
+    void getVisibleById_pendingSpace_isVisibleToAdmin() {
+        space.setApproved(false);
+        when(spaceRepository.findById(spaceId)).thenReturn(Optional.of(space));
+        when(availabilityWindowRepository.findBySpaceId(spaceId)).thenReturn(Collections.emptyList());
+
+        SpaceDto dto = spaceService.getVisibleById(spaceId, UUID.randomUUID(), true);
+
+        assertNotNull(dto);
+        assertEquals(spaceId, dto.getId());
+    }
+
+    @Test
     void getAvailability_closedDay_shouldReturnEmptySlots() {
         LocalDate date = LocalDate.of(2026, 6, 16); // Tuesday
         when(spaceRepository.findById(spaceId)).thenReturn(Optional.of(space));

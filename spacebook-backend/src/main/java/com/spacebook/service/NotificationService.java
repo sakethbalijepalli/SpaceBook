@@ -83,7 +83,9 @@ public class NotificationService {
      */
     @Async
     public void notifyBookingCancelled(BookingNotificationContext ctx) {
-        String byWhom = ctx.status() == BookingStatus.CANCELLED_HOST ? "host" : "guest";
+        String byWhom = ctx.status() == BookingStatus.CANCELLED_HOST ? "host"
+                : ctx.status() == BookingStatus.CANCELLED_ADMIN ? "SpaceBook admin"
+                : "guest";
         String subject = "Booking cancelled — " + ctx.spaceName();
         sendEmail(ctx.guestEmail(), ctx.guestName(), subject, cancellationHtml(ctx, byWhom));
         sendEmail(ctx.hostEmail(), ctx.hostName(), subject, cancellationHtml(ctx, byWhom));

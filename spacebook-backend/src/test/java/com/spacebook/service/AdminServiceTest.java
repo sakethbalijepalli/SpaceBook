@@ -78,7 +78,7 @@ class AdminServiceTest {
         when(spaceRepository.save(any(Space.class))).thenAnswer(inv -> inv.getArgument(0));
         when(spaceService.convertToDto(any(Space.class))).thenReturn(new SpaceDto());
 
-        adminService.approveSpace(spaceId, admin);
+        adminService.approveSpace(spaceId, admin, "203.0.113.7");
 
         assertTrue(space.isApproved(), "space should be approved after approveSpace");
         verify(auditLogRepository).save(auditLogCaptor.capture());
@@ -88,6 +88,8 @@ class AdminServiceTest {
         assertEquals("APPROVE_SPACE", entry.getAction());
         assertEquals("SPACE", entry.getEntityType());
         assertEquals(spaceId, entry.getEntityId());
+        assertEquals("{\"approved\":true}", entry.getPayload());
+        assertEquals("203.0.113.7", entry.getIpAddress());
     }
 
     @Test
@@ -96,7 +98,7 @@ class AdminServiceTest {
         when(spaceRepository.findById(spaceId)).thenReturn(java.util.Optional.of(space));
         when(spaceService.convertToDto(space)).thenReturn(new SpaceDto());
 
-        adminService.approveSpace(spaceId, admin);
+        adminService.approveSpace(spaceId, admin, "203.0.113.7");
 
         verify(auditLogRepository, never()).save(any());
         verify(spaceRepository, never()).save(any());
@@ -106,7 +108,7 @@ class AdminServiceTest {
     void approveSpace_missingSpace_throws() {
         when(spaceRepository.findById(spaceId)).thenReturn(java.util.Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> adminService.approveSpace(spaceId, admin));
+        assertThrows(IllegalArgumentException.class, () -> adminService.approveSpace(spaceId, admin, "203.0.113.7"));
         verify(auditLogRepository, never()).save(any());
     }
 

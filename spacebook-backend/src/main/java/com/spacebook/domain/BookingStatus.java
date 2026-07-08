@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 /**
  * Booking lifecycle status.
  * Uses the state machine: pending → confirmed → completed
- *                          pending → cancelled_guest / cancelled_host
+ *                          pending → cancelled_guest / cancelled_host / cancelled_admin
  */
 public enum BookingStatus {
     PENDING("pending"),
@@ -14,6 +14,7 @@ public enum BookingStatus {
     COMPLETED("completed"),
     CANCELLED_GUEST("cancelled_guest"),
     CANCELLED_HOST("cancelled_host"),
+    CANCELLED_ADMIN("cancelled_admin"),
     EXPIRED("expired"),
     REFUNDED("refunded");
 

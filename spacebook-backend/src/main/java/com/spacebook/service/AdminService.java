@@ -70,15 +70,16 @@ public class AdminService {
     }
 
     /**
-     * Approves a listing and records the action in the audit log.
+     * Approves a listing and records the action in the audit log, capturing the originating IP.
      *
-     * @param spaceId the listing to approve
-     * @param admin   the acting admin
+     * @param spaceId   the listing to approve
+     * @param admin     the acting admin
+     * @param ipAddress the client IP the request originated from, or {@code null} if unknown
      * @return the approved listing
      * @throws IllegalArgumentException if no listing matches the identifier
      */
     @Transactional
-    public SpaceDto approveSpace(UUID spaceId, User admin) {
+    public SpaceDto approveSpace(UUID spaceId, User admin, String ipAddress) {
         Space space = spaceRepository.findById(spaceId)
                 .orElseThrow(() -> new IllegalArgumentException("Space not found"));
 
@@ -96,6 +97,8 @@ public class AdminService {
                 .action("APPROVE_SPACE")
                 .entityType("SPACE")
                 .entityId(spaceId)
+                .payload("{\"approved\":true}")
+                .ipAddress(ipAddress)
                 .build());
 
         return spaceService.convertToDto(saved);
@@ -139,6 +142,8 @@ public class AdminService {
                 .action(entry.getAction())
                 .entityType(entry.getEntityType())
                 .entityId(entry.getEntityId())
+                .payload(entry.getPayload())
+                .ipAddress(entry.getIpAddress())
                 .createdAt(entry.getCreatedAt())
                 .build();
     }
