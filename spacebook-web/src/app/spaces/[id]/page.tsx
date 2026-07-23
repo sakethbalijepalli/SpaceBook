@@ -11,9 +11,10 @@ import Button from '@/components/ui/Button';
 import { bookingsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth';
 import { useSpaceDetail, useSpaceReviews, useSpaceAvailability } from '@/hooks/useSpaces';
+import { useFavoriteIds, useToggleFavorite } from '@/hooks/useFavorites';
 import { CATEGORY_LABELS } from '@/types';
 import { formatINR, formatSlot, getCategoryEmoji, cn } from '@/lib/utils';
-import { Star, MapPin, Users, Clock, ChevronLeft, Calendar,
+import { Star, MapPin, Users, Clock, ChevronLeft, Calendar, Heart,
   Wifi, Car, Wind, Music, Camera, Mic,
 } from 'lucide-react';
 
@@ -57,6 +58,9 @@ export default function SpaceDetailPage() {
   const { data: space, isLoading: spaceLoading } = useSpaceDetail(isValidId ? spaceId : '');
   const { data: reviewsData } = useSpaceReviews(isValidId ? spaceId : '');
   const { data: slotsData } = useSpaceAvailability(isValidId ? spaceId : '', selectedDate);
+  const { data: favoriteIds } = useFavoriteIds();
+  const toggleFavorite = useToggleFavorite();
+  const isFavorited = favoriteIds?.has(spaceId) ?? false;
 
   const reviews = reviewsData?.items ?? [];
   const slots = slotsData ?? [];
@@ -436,6 +440,20 @@ export default function SpaceDetailPage() {
                     </span>
                   )}
                 </div>
+
+                {/* Favorite toggle */}
+                {isAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={() => toggleFavorite.mutate({ spaceId, isFavorited })}
+                    disabled={toggleFavorite.isPending}
+                    aria-pressed={isFavorited}
+                    className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-violet-600 transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500 rounded-sm -mx-2 px-2 py-1"
+                  >
+                    <Heart className={cn('w-4 h-4', isFavorited ? 'text-violet-600 fill-violet-600' : '')} />
+                    {isFavorited ? 'Saved' : 'Save'}
+                  </button>
+                )}
 
                 <div className="border-t border-gray-100" />
 

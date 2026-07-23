@@ -53,6 +53,16 @@ export const queryKeys = {
     /** Single booking by id */
     byId: (id: string) => [...queryKeys.bookings.all, 'detail', id] as const,
   },
+  favorites: {
+    /** Matches ALL favorite-related cache entries */
+    all: ['favorites'] as const,
+
+    /** Paginated list of the current user's favorited spaces */
+    list: (page: number) => [...queryKeys.favorites.all, 'list', page] as const,
+
+    /** Set of favorited space IDs, for toggle-state lookups */
+    ids: () => [...queryKeys.favorites.all, 'ids'] as const,
+  },
   users: {
     me: () => ['users', 'me'] as const,
   },

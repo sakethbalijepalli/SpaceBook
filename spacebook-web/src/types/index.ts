@@ -149,6 +149,13 @@ export interface Review {
   createdAt: string;
 }
 
+export interface Favorite {
+  id: string;
+  spaceId: string;
+  space: Space;
+  createdAt: string;
+}
+
 // ─── API Envelope ───────────────────────────────────────────
 
 export interface ApiResponse<T> {
