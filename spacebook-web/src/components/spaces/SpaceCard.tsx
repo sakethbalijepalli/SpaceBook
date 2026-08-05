@@ -1,15 +1,30 @@
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Space } from '@/types';
 import { CATEGORY_LABELS, CITY_LABELS } from '@/types';
-import { formatINR, getCategoryEmoji } from '@/lib/utils';
-import { Star, Users, MapPin } from 'lucide-react';
+import { cn, formatINR, getCategoryEmoji } from '@/lib/utils';
+import { Star, Users, MapPin, Heart } from 'lucide-react';
+import { useAuthStore } from '@/lib/auth';
+import { useFavoriteIds, useToggleFavorite } from '@/hooks/useFavorites';
 
 interface SpaceCardProps {
   space: Space;
 }
 
 export default function SpaceCard({ space }: SpaceCardProps) {
+  const { isAuthenticated } = useAuthStore();
+  const { data: favoriteIds } = useFavoriteIds();
+  const toggleFavorite = useToggleFavorite();
+  const isFavorited = favoriteIds?.has(space.id) ?? false;
+
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleFavorite.mutate({ spaceId: space.id, isFavorited });
+  };
+
   return (
     <Link href={`/spaces/${space.id}`}>
       <div className="bg-white border border-gray-200 rounded-sm overflow-hidden hover:border-violet-300 hover:shadow-sm transition-all group">
@@ -27,6 +42,22 @@ export default function SpaceCard({ space }: SpaceCardProps) {
             <div className="w-full h-full flex items-center justify-center text-4xl">
               {getCategoryEmoji(space.category)}
             </div>
+          )}
+
+          {/* Favorite toggle */}
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={handleToggleFavorite}
+              disabled={toggleFavorite.isPending}
+              aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+              aria-pressed={isFavorited}
+              className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm p-1.5 rounded-sm hover:bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500"
+            >
+              <Heart
+                className={cn('w-4 h-4', isFavorited ? 'text-violet-600 fill-violet-600' : 'text-gray-600')}
+              />
+            </button>
           )}
 
           {/* Rating overlay */}

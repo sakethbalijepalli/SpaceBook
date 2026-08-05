@@ -10,6 +10,7 @@ import type {
   User,
   Booking,
   Review,
+  Favorite,
   TimeSlot,
   SpaceSearchParams,
   PaginatedResponse,
@@ -33,6 +34,8 @@ const sessionSpaces: Space[] = [];
 const sessionDeactivatedIds = new Set<string>();
 // Edits applied to existing (seed or session) spaces this session, keyed by id.
 const sessionSpaceOverrides = new Map<string, Space>();
+// Space IDs the mock user has favorited this session.
+const sessionFavoriteSpaceIds = new Set<string>();
 
 // Resolve the current mock view of a space: an edit override wins, then a
 /**
@@ -506,6 +509,69 @@ export const reviewsApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+};
+
+// ─── Favorites API ──────────────────────────────────────────
+
+export const favoritesApi = {
+  /** Fetches the current user's favorited spaces, most recently saved first. */
+  getAll: async (): Promise<ApiResponse<PaginatedResponse<Favorite>>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 300));
+      const favSpaces = [...MOCK_SPACES, ...sessionSpaces].filter(s => sessionFavoriteSpaceIds.has(s.id));
+      const favorites: Favorite[] = favSpaces.map(s => ({
+        id: `fav-${s.id}`,
+        spaceId: s.id,
+        space: s,
+        createdAt: new Date().toISOString(),
+      }));
+      return mockResponse(mockPaginated(favorites));
+    }
+    return fetchApi('/api/v1/favorites');
+  },
+
+  /** Fetches just the IDs of the current user's favorited spaces, for toggle-state lookups. */
+  getIds: async (): Promise<ApiResponse<string[]>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 150));
+      return mockResponse(Array.from(sessionFavoriteSpaceIds));
+    }
+    return fetchApi('/api/v1/favorites/ids');
+  },
+
+  /** Saves a space to the current user's favorites. */
+  add: async (spaceId: string): Promise<ApiResponse<Favorite>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 200));
+      const space = resolveMockSpace(spaceId);
+      if (!space) {
+        return {
+          success: false,
+          data: null!,
+          error: { code: 'NOT_FOUND', message: 'Space not found', field: null },
+          meta: { requestId: crypto.randomUUID(), timestamp: new Date().toISOString() },
+        };
+      }
+      sessionFavoriteSpaceIds.add(spaceId);
+      return mockResponse({ id: `fav-${spaceId}`, spaceId, space, createdAt: new Date().toISOString() });
+    }
+    assertSafeId(spaceId);
+    return fetchApi('/api/v1/favorites', {
+      method: 'POST',
+      body: JSON.stringify({ spaceId }),
+    });
+  },
+
+  /** Removes a space from the current user's favorites. */
+  remove: async (spaceId: string): Promise<ApiResponse<null>> => {
+    if (USE_MOCK) {
+      await new Promise(r => setTimeout(r, 200));
+      sessionFavoriteSpaceIds.delete(spaceId);
+      return mockResponse(null);
+    }
+    assertSafeId(spaceId);
+    return fetchApi(`/api/v1/favorites/${spaceId}`, { method: 'DELETE' });
   },
 };
 

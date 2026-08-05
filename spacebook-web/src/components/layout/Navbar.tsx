@@ -85,6 +85,12 @@ export default function Navbar() {
                 >
                   My Bookings
                 </Link>
+                <Link
+                  href="/favorites"
+                  className="text-sm font-medium text-gray-600 hover:text-violet-600 transition-colors"
+                >
+                  Favorites
+                </Link>
                 <div className="flex items-center space-x-3">
                   <Link href="/profile" className="flex items-center space-x-2 hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-violet-500">
                     <div className="w-8 h-8 bg-violet-100 rounded-sm flex items-center justify-center">
@@ -161,6 +167,13 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                 >
                   My Bookings
+                </Link>
+                <Link
+                  href="/favorites"
+                  className="block px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-sm"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Favorites
                 </Link>
                 <Link
                   href="/profile"
