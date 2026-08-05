@@ -5,6 +5,8 @@ import com.spacebook.dto.*;
 import com.spacebook.repository.UserRepository;
 import com.spacebook.security.UserPrincipal;
 import com.spacebook.service.BookingService;
+import com.spacebook.util.ClientIp;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -66,7 +68,8 @@ public class BookingController {
     public ResponseEntity<ApiResponse<BookingDto>> cancelBooking(
             @PathVariable UUID id,
             @Valid @RequestBody CancelBookingRequest request,
-            @AuthenticationPrincipal UserPrincipal userPrincipal
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            HttpServletRequest httpRequest
     ) {
         if (userPrincipal == null) {
             return ResponseEntity.status(401).build();
@@ -75,7 +78,8 @@ public class BookingController {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         try {
-            BookingDto cancelled = bookingService.cancelBooking(id, request.getReason(), user);
+            BookingDto cancelled = bookingService.cancelBooking(
+                    id, request.getReason(), user, ClientIp.resolve(httpRequest));
             return ResponseEntity.ok(ApiResponse.ok(cancelled));
         } catch (Exception ex) {
             return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", ex.getMessage()));

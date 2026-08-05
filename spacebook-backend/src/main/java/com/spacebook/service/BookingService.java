@@ -1,10 +1,13 @@
 package com.spacebook.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.spacebook.domain.*;
 import com.spacebook.dto.*;
+import com.spacebook.repository.AuditLogRepository;
 import com.spacebook.repository.BookingRepository;
 import com.spacebook.repository.ReviewRepository;
 import com.spacebook.repository.SpaceRepository;
+import com.spacebook.util.AuditPayload;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -19,6 +22,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -32,9 +36,11 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final SpaceRepository spaceRepository;
     private final ReviewRepository reviewRepository;
+    private final AuditLogRepository auditLogRepository;
     private final SpaceService spaceService;
     private final NotificationService notificationService;
     private final RazorpayOrderService razorpayOrderService;
+    private final ObjectMapper objectMapper;
     private final int platformFeePercent;
 
     /**
@@ -43,25 +49,31 @@ public class BookingService {
      * @param bookingRepository    the booking repository
      * @param spaceRepository      the space repository
      * @param reviewRepository     the review repository (used to derive whether a booking has a review)
+     * @param auditLogRepository   the audit log repository (used to record admin cancellations)
      * @param spaceService         the space service
      * @param notificationService  the notification service
      * @param razorpayOrderService the Razorpay order service used to create payment orders
+     * @param objectMapper         the shared Jackson mapper, used to serialize audit payloads
      * @param platformFeePercent   the platform fee percentage used for pricing calculations
      */
     public BookingService(
             BookingRepository bookingRepository,
             SpaceRepository spaceRepository,
             ReviewRepository reviewRepository,
+            AuditLogRepository auditLogRepository,
             SpaceService spaceService,
             NotificationService notificationService,
             RazorpayOrderService razorpayOrderService,
+            ObjectMapper objectMapper,
             @Value("${spacebook.platform.fee-percent:10}") int platformFeePercent) {
         this.bookingRepository = bookingRepository;
         this.spaceRepository = spaceRepository;
         this.reviewRepository = reviewRepository;
+        this.auditLogRepository = auditLogRepository;
         this.spaceService = spaceService;
         this.notificationService = notificationService;
         this.razorpayOrderService = razorpayOrderService;
+        this.objectMapper = objectMapper;
         this.platformFeePercent = platformFeePercent;
     }
 
@@ -164,13 +176,15 @@ public class BookingService {
     /**
      * Cancels a booking and sends a cancellation notification.
      *
-     * @param  id     the booking identifier
-     * @param  reason the cancellation reason
-     * @param  user   the user requesting the cancellation
-     * @return        the updated booking details
+     * @param  id        the booking identifier
+     * @param  reason    the cancellation reason
+     * @param  user      the user requesting the cancellation (guest, host, or admin)
+     * @param  ipAddress the client IP the request originated from, or {@code null} if unknown;
+     *                   only recorded when the cancellation is admin-initiated
+     * @return           the updated booking details
      */
     @Transactional
-    public BookingDto cancelBooking(UUID id, String reason, User user) {
+    public BookingDto cancelBooking(UUID id, String reason, User user, String ipAddress) {
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
 
@@ -197,6 +211,19 @@ public class BookingService {
         booking.setStatus(cancelStatus);
         booking.setCancellationReason(reason);
         Booking saved = bookingRepository.save(booking);
+
+        // Admin cancellations are a privileged action and get an audit trail, mirroring
+        // AdminService.approveSpace. Guest/host self-service cancellations don't need one.
+        if (cancelStatus == BookingStatus.CANCELLED_ADMIN) {
+            auditLogRepository.save(AuditLog.builder()
+                    .actorId(user.getId())
+                    .action("CANCEL_BOOKING")
+                    .entityType("BOOKING")
+                    .entityId(saved.getId())
+                    .payload(AuditPayload.toJson(objectMapper, Map.of("reason", reason == null ? "" : reason)))
+                    .ipAddress(ipAddress)
+                    .build());
+        }
 
         // Build context while session is open, then dispatch async notification
         BookingNotificationContext ctx = new BookingNotificationContext(

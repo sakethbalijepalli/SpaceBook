@@ -1,7 +1,9 @@
 package com.spacebook.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.spacebook.domain.*;
 import com.spacebook.dto.*;
+import com.spacebook.repository.AuditLogRepository;
 import com.spacebook.repository.BookingRepository;
 import com.spacebook.repository.ReviewRepository;
 import com.spacebook.repository.SpaceRepository;
@@ -37,6 +39,9 @@ class BookingServiceTest {
     private ReviewRepository reviewRepository;
 
     @Mock
+    private AuditLogRepository auditLogRepository;
+
+    @Mock
     private SpaceService spaceService;
 
     @Mock
@@ -55,7 +60,8 @@ class BookingServiceTest {
 
     @BeforeEach
     void setUp() {
-        bookingService = new BookingService(bookingRepository, spaceRepository, reviewRepository, spaceService, notificationService, razorpayOrderService, 10);
+        bookingService = new BookingService(bookingRepository, spaceRepository, reviewRepository,
+                auditLogRepository, spaceService, notificationService, razorpayOrderService, new ObjectMapper(), 10);
 
         guest = User.builder()
                 .id(UUID.randomUUID())
@@ -254,7 +260,7 @@ class BookingServiceTest {
         when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
         when(spaceService.convertToDto(any(Space.class))).thenReturn(new SpaceDto());
 
-        BookingDto result = bookingService.cancelBooking(bookingId, "Plans changed", guest);
+        BookingDto result = bookingService.cancelBooking(bookingId, "Plans changed", guest, null);
 
         assertNotNull(result);
         assertEquals(BookingStatus.CANCELLED_GUEST, result.getStatus());
@@ -263,6 +269,7 @@ class BookingServiceTest {
             assertEquals("Plans changed", b.getCancellationReason());
             return true;
         }));
+        verify(auditLogRepository, never()).save(any());
         ArgumentCaptor<BookingNotificationContext> ctxCaptor =
                 ArgumentCaptor.forClass(BookingNotificationContext.class);
         verify(notificationService).notifyBookingCancelled(ctxCaptor.capture());
@@ -282,7 +289,7 @@ class BookingServiceTest {
         when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
         when(spaceService.convertToDto(any(Space.class))).thenReturn(new SpaceDto());
 
-        BookingDto result = bookingService.cancelBooking(bookingId, "Studio maintenance", host);
+        BookingDto result = bookingService.cancelBooking(bookingId, "Studio maintenance", host, null);
 
         assertNotNull(result);
         assertEquals(BookingStatus.CANCELLED_HOST, result.getStatus());
@@ -291,6 +298,7 @@ class BookingServiceTest {
             assertEquals("Studio maintenance", b.getCancellationReason());
             return true;
         }));
+        verify(auditLogRepository, never()).save(any());
         ArgumentCaptor<BookingNotificationContext> ctxCaptor =
                 ArgumentCaptor.forClass(BookingNotificationContext.class);
         verify(notificationService).notifyBookingCancelled(ctxCaptor.capture());
@@ -312,7 +320,7 @@ class BookingServiceTest {
         when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
         when(spaceService.convertToDto(any(Space.class))).thenReturn(new SpaceDto());
 
-        BookingDto result = bookingService.cancelBooking(bookingId, "Policy violation", admin);
+        BookingDto result = bookingService.cancelBooking(bookingId, "Policy violation", admin, "203.0.113.9");
 
         assertNotNull(result);
         assertEquals(BookingStatus.CANCELLED_ADMIN, result.getStatus());
@@ -321,6 +329,17 @@ class BookingServiceTest {
             assertEquals("Policy violation", b.getCancellationReason());
             return true;
         }));
+
+        ArgumentCaptor<AuditLog> auditCaptor = ArgumentCaptor.forClass(AuditLog.class);
+        verify(auditLogRepository, times(1)).save(auditCaptor.capture());
+        AuditLog auditEntry = auditCaptor.getValue();
+        assertEquals(admin.getId(), auditEntry.getActorId());
+        assertEquals("CANCEL_BOOKING", auditEntry.getAction());
+        assertEquals("BOOKING", auditEntry.getEntityType());
+        assertEquals(bookingId, auditEntry.getEntityId());
+        assertEquals("203.0.113.9", auditEntry.getIpAddress());
+        assertTrue(auditEntry.getPayload().contains("Policy violation"));
+
         ArgumentCaptor<BookingNotificationContext> ctxCaptor =
                 ArgumentCaptor.forClass(BookingNotificationContext.class);
         verify(notificationService).notifyBookingCancelled(ctxCaptor.capture());
@@ -340,7 +359,7 @@ class BookingServiceTest {
 
         when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(bookingId, "Hacker try", stranger));
+        assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(bookingId, "Hacker try", stranger, null));
         verify(bookingRepository, never()).save(any(Booking.class));
         verify(notificationService, never()).notifyBookingCancelled(any());
     }
@@ -356,7 +375,7 @@ class BookingServiceTest {
 
         when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(bookingId, "Cannot cancel completed", guest));
+        assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(bookingId, "Cannot cancel completed", guest, null));
         verify(bookingRepository, never()).save(any(Booking.class));
         verify(notificationService, never()).notifyBookingCancelled(any());
     }

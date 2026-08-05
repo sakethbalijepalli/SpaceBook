@@ -1,5 +1,6 @@
 package com.spacebook.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.spacebook.domain.AuditLog;
 import com.spacebook.domain.Space;
 import com.spacebook.domain.User;
@@ -16,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -42,6 +44,9 @@ class AdminServiceTest {
 
     @Mock
     private SpaceService spaceService;
+
+    @Spy
+    private ObjectMapper objectMapper = new ObjectMapper();
 
     @InjectMocks
     private AdminService adminService;

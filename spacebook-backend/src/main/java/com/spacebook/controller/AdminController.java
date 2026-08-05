@@ -8,6 +8,7 @@ import com.spacebook.dto.SpaceDto;
 import com.spacebook.repository.UserRepository;
 import com.spacebook.security.UserPrincipal;
 import com.spacebook.service.AdminService;
+import com.spacebook.util.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -77,7 +78,7 @@ public class AdminController {
         }
         try {
             return ResponseEntity.ok(ApiResponse.ok(
-                    adminService.approveSpace(id, admin.get(), clientIp(request))));
+                    adminService.approveSpace(id, admin.get(), ClientIp.resolve(request))));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", ex.getMessage()));
         }
@@ -106,17 +107,5 @@ public class AdminController {
     /** Clamps the page size to the range [1, {@value #MAX_PAGE_SIZE}]. */
     private static int clampSize(int size) {
         return Math.min(Math.max(1, size), MAX_PAGE_SIZE);
-    }
-
-    /**
-     * Resolves the originating client IP, preferring the first hop in {@code X-Forwarded-For}
-     * (set by a trusted proxy) and falling back to the socket's remote address.
-     */
-    private static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }
