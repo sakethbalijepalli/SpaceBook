@@ -1,5 +1,6 @@
 package com.spacebook.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.spacebook.domain.AuditLog;
 import com.spacebook.domain.Space;
 import com.spacebook.domain.User;
@@ -9,6 +10,7 @@ import com.spacebook.dto.SpaceDto;
 import com.spacebook.repository.AuditLogRepository;
 import com.spacebook.repository.SpaceRepository;
 import com.spacebook.repository.UserRepository;
+import com.spacebook.util.AuditPayload;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +34,7 @@ public class AdminService {
     private final AuditLogRepository auditLogRepository;
     private final UserRepository userRepository;
     private final SpaceService spaceService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Creates the admin service with the repositories it moderates and the space converter.
@@ -39,11 +42,13 @@ public class AdminService {
     public AdminService(SpaceRepository spaceRepository,
                         AuditLogRepository auditLogRepository,
                         UserRepository userRepository,
-                        SpaceService spaceService) {
+                        SpaceService spaceService,
+                        ObjectMapper objectMapper) {
         this.spaceRepository = spaceRepository;
         this.auditLogRepository = auditLogRepository;
         this.userRepository = userRepository;
         this.spaceService = spaceService;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -97,7 +102,7 @@ public class AdminService {
                 .action("APPROVE_SPACE")
                 .entityType("SPACE")
                 .entityId(spaceId)
-                .payload("{\"approved\":true}")
+                .payload(AuditPayload.toJson(objectMapper, Map.of("approved", true)))
                 .ipAddress(ipAddress)
                 .build());
 
