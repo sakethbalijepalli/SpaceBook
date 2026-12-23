@@ -202,42 +202,70 @@ class BookingServiceTest {
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 
-    @Test
-    void confirmBooking_success_shouldUpdateStatusAndPaymentId() {
+    private Booking bookingWaitingForPayment(BookingStatus status) {
         Booking booking = Booking.builder()
                 .id(bookingId)
                 .guest(guest)
                 .space(space)
-                .status(BookingStatus.PENDING)
+                .status(status)
+                .razorpayOrderId("order_1")
                 .build();
-
-        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
-        when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
-        when(spaceService.convertToDto(any(Space.class))).thenReturn(new SpaceDto());
-
-        BookingDto result = bookingService.confirmBooking(bookingId, "pay_mock_payment_id");
-
-        assertNotNull(result);
-        assertEquals(BookingStatus.CONFIRMED, result.getStatus());
-        verify(bookingRepository, times(1)).save(argThat(b -> {
-            assertEquals(BookingStatus.CONFIRMED, b.getStatus());
-            assertEquals("pay_mock_payment_id", b.getRazorpayPaymentId());
-            return true;
-        }));
+        when(bookingRepository.findByIdForUpdate(bookingId)).thenReturn(Optional.of(booking));
+        return booking;
     }
 
     @Test
-    void confirmBooking_notPending_shouldThrowException() {
-        Booking booking = Booking.builder()
-                .id(bookingId)
-                .guest(guest)
-                .space(space)
-                .status(BookingStatus.CONFIRMED)
-                .build();
+    void confirmBooking_genuinePayment_shouldConfirm() {
+        Booking booking = bookingWaitingForPayment(BookingStatus.PENDING);
+        when(razorpayOrderService.isGenuinePayment("order_1", "pay_1", "sig")).thenReturn(true);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(i -> i.getArgument(0));
+        when(spaceService.convertToDto(any(Space.class))).thenReturn(new SpaceDto());
 
-        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
+        BookingDto result = bookingService.confirmBooking(bookingId, "pay_1", "sig", guest);
 
-        assertThrows(IllegalStateException.class, () -> bookingService.confirmBooking(bookingId, "pay_mock"));
+        assertEquals(BookingStatus.CONFIRMED, result.getStatus());
+        assertEquals("pay_1", booking.getRazorpayPaymentId());
+    }
+
+    @Test
+    void confirmBooking_forgedPayment_shouldStayPending() {
+        Booking booking = bookingWaitingForPayment(BookingStatus.PENDING);
+
+        assertThrows(IllegalStateException.class,
+                () -> bookingService.confirmBooking(bookingId, "pay_made_up", null, guest));
+        assertEquals(BookingStatus.PENDING, booking.getStatus());
+        verify(bookingRepository, never()).save(any(Booking.class));
+    }
+
+    @Test
+    void confirmBooking_bySomeoneElse_shouldBeRefused() {
+        Booking booking = bookingWaitingForPayment(BookingStatus.PENDING);
+
+        assertThrows(IllegalStateException.class,
+                () -> bookingService.confirmBooking(bookingId, "pay_1", "sig", host));
+        assertEquals(BookingStatus.PENDING, booking.getStatus());
+        verify(bookingRepository, never()).save(any(Booking.class));
+    }
+
+    @Test
+    void confirmBooking_afterTheWebhook_shouldReturnTheBookingUnchanged() {
+        Booking booking = bookingWaitingForPayment(BookingStatus.CONFIRMED);
+        booking.setRazorpayPaymentId("pay_1");
+        when(razorpayOrderService.isGenuinePayment("order_1", "pay_1", "sig")).thenReturn(true);
+        when(spaceService.convertToDto(any(Space.class))).thenReturn(new SpaceDto());
+
+        assertEquals(BookingStatus.CONFIRMED,
+                bookingService.confirmBooking(bookingId, "pay_1", "sig", guest).getStatus());
+        verify(bookingRepository, never()).save(any(Booking.class));
+    }
+
+    @Test
+    void confirmBooking_cancelled_shouldThrowException() {
+        bookingWaitingForPayment(BookingStatus.CANCELLED_GUEST);
+        when(razorpayOrderService.isGenuinePayment("order_1", "pay_1", "sig")).thenReturn(true);
+
+        assertThrows(IllegalStateException.class,
+                () -> bookingService.confirmBooking(bookingId, "pay_1", "sig", guest));
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 

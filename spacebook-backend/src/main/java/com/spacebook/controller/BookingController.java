@@ -47,15 +47,23 @@ public class BookingController {
     @PostMapping("/{id}/confirm")
     public ResponseEntity<ApiResponse<BookingDto>> confirmBooking(
             @PathVariable UUID id,
-            @RequestBody Map<String, String> payload
+            @RequestBody Map<String, String> payload,
+            @AuthenticationPrincipal UserPrincipal userPrincipal
     ) {
+        if (userPrincipal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        User guest = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
         String paymentId = payload.get("razorpayPaymentId");
         if (paymentId == null || paymentId.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", "Payment ID is required"));
         }
 
         try {
-            BookingDto confirmed = bookingService.confirmBooking(id, paymentId);
+            BookingDto confirmed = bookingService.confirmBooking(
+                    id, paymentId, payload.get("razorpaySignature"), guest);
             return ResponseEntity.ok(ApiResponse.ok(confirmed));
         } catch (Exception ex) {
             return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", ex.getMessage()));

@@ -8,6 +8,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.UUID;
 
 /**
@@ -19,6 +25,8 @@ import java.util.UUID;
 public class RazorpayOrderService {
 
     private static final Logger log = LoggerFactory.getLogger(RazorpayOrderService.class);
+
+    private static final String MOCK_PREFIX = "order_mock_";
 
     private final String keyId;
     private final String keySecret;
@@ -61,7 +69,40 @@ public class RazorpayOrderService {
         }
     }
 
+    /**
+     * Checks the signature Razorpay Checkout hands to the browser: HMAC-SHA256 of
+     * {@code orderId|paymentId}, keyed with the API secret.
+     *
+     * <p>Without API keys only mock orders are accepted, so local bookings still work and a real
+     * order can never be confirmed unverified.
+     *
+     * @param orderId   the order id stored on the booking, never one supplied by the client
+     * @param paymentId the payment id from checkout
+     * @param signature the hex signature from checkout
+     * @return whether the payment is genuine for this order
+     */
+    public boolean isGenuinePayment(String orderId, String paymentId, String signature) {
+        if (orderId == null || paymentId == null || paymentId.isBlank()) {
+            return false;
+        }
+        if (keyId.isBlank() || keySecret.isBlank()) {
+            return orderId.startsWith(MOCK_PREFIX);
+        }
+        if (signature == null) {
+            return false;
+        }
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(keySecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] expected = mac.doFinal((orderId + "|" + paymentId).getBytes(StandardCharsets.UTF_8));
+            return MessageDigest.isEqual(expected, HexFormat.of().parseHex(signature));
+        } catch (GeneralSecurityException | IllegalArgumentException ex) {
+            log.warn("Could not verify payment signature: {}", ex.getMessage());
+            return false;
+        }
+    }
+
     private String mockOrderId() {
-        return "order_mock_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+        return MOCK_PREFIX + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
     }
 }

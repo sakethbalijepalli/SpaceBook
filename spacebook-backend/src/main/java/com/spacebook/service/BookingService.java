@@ -138,17 +138,31 @@ public class BookingService {
     }
 
     /**
-     * Confirms a pending booking against a captured payment.
+     * Confirms the guest's own booking after checkout, once the payment signature is verified.
+     * The webhook may get here first, in which case the booking is returned unchanged.
      *
      * @param id                the booking identifier
-     * @param razorpayPaymentId the payment identifier to record
+     * @param razorpayPaymentId the payment identifier from checkout
+     * @param signature         the signature from checkout
+     * @param guest             the signed-in user, who must own the booking
      * @return the confirmed booking details
-     * @throws IllegalStateException if the booking is not pending confirmation
+     * @throws IllegalStateException if the user, the payment or the booking status is wrong
      */
     @Transactional
-    public BookingDto confirmBooking(UUID id, String razorpayPaymentId) {
-        Booking booking = bookingRepository.findById(id)
+    public BookingDto confirmBooking(UUID id, String razorpayPaymentId, String signature, User guest) {
+        Booking booking = bookingRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
+
+        if (!booking.getGuest().getId().equals(guest.getId())) {
+            throw new IllegalStateException("You do not have permission to confirm this booking");
+        }
+        if (!razorpayOrderService.isGenuinePayment(booking.getRazorpayOrderId(), razorpayPaymentId, signature)) {
+            throw new IllegalStateException("Payment could not be verified");
+        }
+        if (booking.getStatus() == BookingStatus.CONFIRMED
+                && razorpayPaymentId.equals(booking.getRazorpayPaymentId())) {
+            return convertToDto(booking);
+        }
 
         if (booking.getStatus() != BookingStatus.PENDING) {
             throw new IllegalStateException("Booking is not pending confirmation");

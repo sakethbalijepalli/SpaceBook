@@ -37,6 +37,11 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     @Query("select b from Booking b where b.razorpayOrderId = :orderId")
     Optional<Booking> findByRazorpayOrderIdForUpdate(@Param("orderId") String orderId);
 
+    /** Finds a booking by id with the same write lock, so checkout and the webhook cannot both confirm it. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.id = :id")
+    Optional<Booking> findByIdForUpdate(@Param("id") UUID id);
+
     /**
  * Retrieves bookings for a guest ordered by creation time in descending order.
  *
@@ -65,7 +70,7 @@ Page<Booking> findBySpaceHostIdOrderByCreatedAtDesc(UUID hostId, Pageable pageab
     @Query("SELECT COUNT(b) > 0 FROM Booking b " +
            "WHERE b.space.id = :spaceId " +
            "AND b.bookingDate = :date " +
-           "AND b.status NOT IN ('CANCELLED_GUEST', 'CANCELLED_HOST', 'EXPIRED') " +
+           "AND b.status NOT IN ('CANCELLED_GUEST', 'CANCELLED_HOST', 'CANCELLED_ADMIN', 'EXPIRED') " +
            "AND b.startTime < :endTime " +
            "AND b.endTime > :startTime")
     boolean hasOverlap(

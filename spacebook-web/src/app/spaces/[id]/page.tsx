@@ -185,7 +185,9 @@ export default function SpaceDetailPage() {
           razorpay_order_id: string;
           razorpay_signature: string;
         }) {
-          const confirmRes = await bookingsApi.confirm(bookingId, response.razorpay_payment_id);
+          const confirmRes = await bookingsApi.confirm(
+            bookingId, response.razorpay_payment_id, response.razorpay_signature
+          );
           if (confirmRes.success) {
             router.push(`/bookings/${bookingId}`);
           } else {

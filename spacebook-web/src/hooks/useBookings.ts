@@ -169,8 +169,8 @@ export function useConfirmBooking() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, razorpayPaymentId }: { id: string; razorpayPaymentId: string }) =>
-      bookingsApi.confirm(id, razorpayPaymentId),
+    mutationFn: ({ id, razorpayPaymentId, razorpaySignature }: { id: string; razorpayPaymentId: string; razorpaySignature?: string }) =>
+      bookingsApi.confirm(id, razorpayPaymentId, razorpaySignature),
 
     onSuccess: (_data, { id }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.bookings.byId(id) });

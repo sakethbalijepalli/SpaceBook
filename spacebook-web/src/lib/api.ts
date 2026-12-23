@@ -663,7 +663,7 @@ export const bookingsApi = {
   },
 
   /** Confirms a booking after a successful Razorpay payment. */
-  confirm: async (id: string, razorpayPaymentId: string): Promise<ApiResponse<Booking>> => {
+  confirm: async (id: string, razorpayPaymentId: string, razorpaySignature?: string): Promise<ApiResponse<Booking>> => {
     if (USE_MOCK) {
       await new Promise(r => setTimeout(r, 400));
       const existing = MOCK_BOOKINGS.find(b => b.id === id);
@@ -701,7 +701,7 @@ export const bookingsApi = {
     assertSafeId(id);
     return fetchApi(`/api/v1/bookings/${id}/confirm`, {
       method: 'POST',
-      body: JSON.stringify({ razorpayPaymentId }),
+      body: JSON.stringify({ razorpayPaymentId, razorpaySignature }),
     });
   },
 };
